@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated_at_sha": "e42aa49de5f77401727e58f31e1e35a41ec91cfd",
+  "generated_at_sha": "42718a6596aef17a2146fa67b2d078ca1c4b6793",
   "entries": [
     {
       "path": ".agent/context-rules.yaml",
@@ -153,12 +153,6 @@
       "platform": "omp"
     },
     {
-      "path": ".omp/WATCHDOG.yml",
-      "kind": "generated",
-      "target_or_hash": "beb4dc0e1c1b39d70f636c83ab52f7562af33f3e636800fdb6c60ea374d2e6c6",
-      "platform": "omp"
-    },
-    {
       "path": ".omp/agents/commit.md",
       "kind": "generated",
       "target_or_hash": "905a6fc7d5cbc6ad2b409b0029b2aa1acdd8785b1751ead6f517fdbe4d5c7faa",
@@ -227,7 +221,7 @@
     {
       "path": ".omp/config.yml",
       "kind": "generated",
-      "target_or_hash": "80af76b7505c821d986a29cad39e753d5fb42c361f67fe9e9aa10546de3334c1",
+      "target_or_hash": "d926bbc964165f0d726a131082f6c7587b59bc4cac46c90936889ef1146ace3b",
       "platform": "omp"
     },
     {

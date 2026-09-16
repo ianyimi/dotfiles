@@ -19,6 +19,7 @@ import { bootstrapBridges, runSync } from "./commands/sync.ts";
 import { runTasks } from "./commands/tasks.ts";
 import { runTemplate } from "./commands/template.ts";
 import { worktreeAdd } from "./commands/worktree.ts";
+import { promote } from "./commands/promote.ts";
 import { stateCommand } from "./commands/state.ts";
 import { structCommand } from "./commands/struct.ts";
 import { runFetch } from "./commands/fetch.ts";
@@ -350,6 +351,17 @@ const COMMANDS: Record<string, Command> = {
         tmuxSpawn: (p) => execFileSync("tmux", p.args, { stdio: "ignore" }),
         reporter,
       });
+      reporter.flush();
+      return code;
+    },
+  },
+  promote: {
+    help: "promote — move this worktree's in-tree .agent onto the central agents branch (bare-worktree repos)",
+    run: (props) => {
+      parseArgs({ argv: props.args, spec: {} });
+      const root = resolveProjectRoot({ cwd: props.cwd });
+      const reporter = new Reporter({ json: false, write: props.stdout });
+      const code = promote({ root, reporter });
       reporter.flush();
       return code;
     },

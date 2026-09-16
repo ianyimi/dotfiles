@@ -35,7 +35,9 @@ Never delete the old trees — the developer removes them after verifying the ne
 ## Language + ecosystem (Phase 1)
 
 Majority file extension under src-like dirs; tsconfig.json → TypeScript; .python-version → Python.
-Repo type: a `.git` FILE (not dir) or `worktrees/` layout suggests bare-git-worktrees.
+Repo type: a `.git` FILE (not dir) or `worktrees/` layout suggests bare-git-worktrees —
+`harness install` detects this itself and reports the central `agents/` dir it created;
+trust its output over re-deriving.
 
 ## Domain proposals (Phase 3)
 

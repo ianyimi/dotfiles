@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -101,5 +101,26 @@ describe("harness worktree", () => {
     expect(() => worktreeAdd({ root: project, feature: "../evil", env: {}, tmuxSpawn: r.tmuxSpawn, reporter: r.reporter })).toThrow(
       /invalid feature name/,
     );
+  });
+
+  test("central mode: new worktree gets a .agent link to the SAME central dir", () => {
+    const container = realpathSync(mkdtempSync(join(tmpdir(), "harness-wt-central-")));
+    const agents = join(container, "agents");
+    cpSync(join(FIXTURES, "initialized", ".agent"), agents, { recursive: true });
+    const manifest = JSON.parse(readFileSync(join(agents, "manifest.json"), "utf8"));
+    manifest.repo = { type: "bare-git-worktrees" };
+    writeFileSync(join(agents, "manifest.json"), JSON.stringify(manifest, null, 2));
+    const project = join(container, "dev");
+    mkdirSync(project);
+    symlinkSync("../agents", join(project, ".agent"));
+    gitInit({ dir: project });
+
+    const r = mkRecorder();
+    expect(worktreeAdd({ root: project, feature: "feat-x", env: {}, tmuxSpawn: r.tmuxSpawn, reporter: r.reporter })).toBe(0);
+    const link = join(container, "feat-x", ".agent");
+    expect(lstatSync(link).isSymbolicLink()).toBe(true);
+    expect(realpathSync(link)).toBe(realpathSync(agents));
+    r.reporter.flush();
+    expect(r.lines.join("\n")).toContain("linked .agent → central harness");
   });
 });

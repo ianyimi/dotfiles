@@ -6,6 +6,11 @@ Ask only what inference (see inference.md) could not answer.
 ## Phase 1 — Project Identity
 
 Detect first, confirm: project name, one-line description, primary language, repo type.
+`harness install` auto-detects a bare + worktrees layout: it creates the central harness as a
+worktree on the dedicated `agents` branch (`<container>/agents`, linked as `.agent`) and
+prints "bare worktree layout detected" — confirm `repo_type` from that output rather than
+asking cold. A project with an EXISTING in-tree `.agent` directory migrates with
+`harness promote` instead.
 Data: `{ "project": "<kebab-name>", "description": "<one line>", "language": "<lang>", "repo_type": "standard" | "bare-git-worktrees" }`
 
 ## Phase 2 — Project Purpose + Team

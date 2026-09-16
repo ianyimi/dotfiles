@@ -1,0 +1,15 @@
+providers:
+  webSearchOrder:
+    []
+setupVersion: 2
+modelRoles:
+  commit: anthropic/claude-haiku-4-5
+  smol: anthropic/claude-opus-4-8
+  default: anthropic/claude-opus-5
+defaultThinkingLevel: auto
+extensions:
+  - /Users/zaye/.config/nvim/scripts/undo-guard-omp-hook.ts
+composer:
+  shape: box
+spelling:
+  autocomplete: false

@@ -1,8 +1,10 @@
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, lstatSync, realpathSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { ensureSymlink } from "../lib/fsx.ts";
 import { EXIT, HarnessError } from "../lib/errors.ts";
 import { loadManifest, saveManifest } from "../lib/manifest.ts";
+import { AGENT_DIR } from "../lib/paths.ts";
 import type { Reporter } from "../lib/output.ts";
 
 /** Injected process runner for tmux only (D08-4). Throws on non-zero exit. */
@@ -66,6 +68,21 @@ export function worktreeAdd(props: {
     });
   } catch (e) {
     throw new HarnessError("git-failed", `git worktree add failed: ${(e as Error).message}`, { exitCode: EXIT.FAILURE });
+  }
+
+  // Central-harness mode (root .agent is a symlink): link the new worktree to the SAME
+  // central agents/ dir so it sees the shared harness instantly — no per-worktree copy,
+  // no drift window. Legacy in-tree installs (.agent real dir) check out their own copy.
+  const rootLink = join(props.root, AGENT_DIR);
+  let isCentral = false;
+  try {
+    isCentral = lstatSync(rootLink).isSymbolicLink();
+  } catch {
+    // no .agent at root — nothing to propagate
+  }
+  if (isCentral) {
+    ensureSymlink({ linkPath: join(target, AGENT_DIR), targetPath: realpathSync(rootLink) });
+    props.reporter.info(`linked ${AGENT_DIR} → central harness`, "worktree");
   }
 
   manifest.repo.worktrees = {

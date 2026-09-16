@@ -2,7 +2,7 @@
 
 Frontmatter (written by `harness spec new`, keep all four keys):
 `status` (draft → in-progress → done via sync-spec), `spec_id` (= directory name, never edit),
-`touches` (globs of paths this spec changes — fill during step 9), `prompt_version`.
+`touches` (globs of paths this spec changes — fill during step 10), `prompt_version`.
 
 ## Required sections, in order
 
@@ -19,6 +19,9 @@ Frontmatter (written by `harness spec new`, keep all four keys):
      implements (see code-rules.md)
    - `Verify:` — the command that proves the group works
 6. `## Verification` — run the project's build + test; fix failures before done.
+7. `## Probe Findings` — ONLY when probes were requested (references/probes.md): one line
+   per load-bearing claim — verdict (proven / corrected / disproven), evidence, design
+   impact. Written before the spec is presented.
 
 ## Rules
 

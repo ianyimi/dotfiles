@@ -30,6 +30,9 @@ the slice you personally touched and leave the rest dirty.
 3. Run `harness state` and read the output.
 4. Run `git status --porcelain` and `git diff` (staged + unstaged, plus untracked files).
    This is the authoritative work list for the whole run.
+5. `manifest.json#repo.type` is `bare-git-worktrees`? The harness is a SEPARATE worktree on
+   the `agents` branch (linked as `.agent`) and never appears in this worktree's status. Also
+   run `git -C .agent status --porcelain` — its changes are part of this run.
 
 ## Steps
 
@@ -80,7 +83,10 @@ the slice you personally touched and leave the rest dirty.
      note that the lists are disjoint and must be committed separately.
    - **Harness bookkeeping rides the LAST cluster** — session log, ledger, standards,
      `state.md`, `tasks.md`, `.sync-manifest.json`, `directory-structure.md`. It spans the
-     whole run and cannot be split cleanly by file.
+     whole run and cannot be split cleanly by file. Bare-worktree repos: these paths live in
+     the `agents` worktree instead — they become ONE extra ledger entry with a
+     `git -C .agent add -A && git -C .agent commit -F …` block (agent-commits mode: run it
+     after the last code cluster), never a cluster of this worktree.
    - Then make sure each entry contains its session's decisions (add them if missing) and,
      at the END of that entry, leave a single link to the ledger as the "committed up to
      here" marker — never paste a full message into the log.

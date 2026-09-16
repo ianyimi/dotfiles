@@ -6,3 +6,4 @@
 
 ## Recently Done
 - Pull mattpocock/skills Tier 1 techniques into harness skills
+- Bare worktree central harness + spec probes

@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gitInit, mkHarnessHome, mkTmpProject, rmHarnessHome, rmProject, runCli } from "../../test/helpers.ts";
 import { loadManifest } from "../lib/manifest.ts";
@@ -262,6 +264,64 @@ describe("init write-phase", () => {
     expect(r.stdout).toContain("- [x] Phase 1 — Project Identity");
     expect(r.stdout).toContain("- [ ] Phase 2 — Project Purpose + Team");
     rmProject({ dir });
+  });
+});
+
+describe("init — bare worktree layout", () => {
+  /** Bare clone at <container>/.bare + linked worktree at <container>/dev (realpath'd). */
+  function mkBareWorktree(): { container: string; worktree: string } {
+    const seed = mkTmpProject({ fixture: "empty-project" });
+    gitInit({ dir: seed });
+    const container = realpathSync(mkdtempSync(join(tmpdir(), "harness-init-bare-")));
+    execFileSync("git", ["clone", "--bare", "-q", seed, join(container, ".bare")], { stdio: "pipe" });
+    execFileSync("git", ["-C", join(container, ".bare"), "worktree", "add", "-q", join(container, "dev")], { stdio: "pipe" });
+    rmProject({ dir: seed });
+    return { container, worktree: join(container, "dev") };
+  }
+
+  test("install centralizes: agents/ + .agent link + shared exclude; idempotent", async () => {
+    const { container, worktree } = mkBareWorktree();
+    const first = await runCli({ argv: ["install"], cwd: worktree });
+    expect(first.code).toBe(0);
+    expect(first.stdout).toContain(`central harness: ${join(container, "agents")}`);
+    expect(lstatSync(join(worktree, ".agent")).isSymbolicLink()).toBe(true);
+    expect(readlinkSync(join(worktree, ".agent"))).toBe("../agents");
+    // Content lands centrally, readable through the link.
+    expect(existsSync(join(container, "agents", "docs", "tasks.md"))).toBe(true);
+    expect(existsSync(join(worktree, ".agent", "docs", "tasks.md"))).toBe(true);
+    // The link is git-ignored via the SHARED exclude — never tracked, never a conflict.
+    expect(readFileSync(join(container, ".bare", "info", "exclude"), "utf8")).toContain(".agent");
+    const second = await runCli({ argv: ["install"], cwd: worktree });
+    expect(second.stdout).toContain("nothing to create — scaffold already complete");
+    rmProject({ dir: container });
+  });
+
+  test("legacy real .agent dir in a worktree → untouched, migration note, no central dir", async () => {
+    const { container, worktree } = mkBareWorktree();
+    mkdirSync(join(worktree, ".agent"));
+    const r = await runCli({ argv: ["install"], cwd: worktree });
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain("in-tree install");
+    expect(lstatSync(join(worktree, ".agent")).isSymbolicLink()).toBe(false);
+    expect(existsSync(join(container, "agents"))).toBe(false);
+    rmProject({ dir: container });
+  });
+
+  test("phase 7 live detection sets repo.type; finish appends the Worktrees block", async () => {
+    const { container, worktree } = mkBareWorktree();
+    await runCli({ argv: ["install"], cwd: worktree });
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9] as const) {
+      // Phase 1 says "standard" — the filesystem fact must win in phase 7.
+      expect((await writePhase(worktree, n, SAMPLE[n])).code).toBe(0);
+    }
+    const finish = await runCli({ argv: ["init", "finish"], cwd: worktree });
+    expect(finish.code).toBe(0);
+    const { manifest } = loadManifest({ root: worktree });
+    expect(manifest.repo?.type).toBe("bare-git-worktrees");
+    const agents = readFileSync(join(worktree, ".agent/AGENTS.md"), "utf8");
+    expect(agents).toContain("## Worktrees");
+    expect(readFileSync(join(worktree, ".agent/docs/setup-report.md"), "utf8")).toContain("- **Repo**: bare + worktrees");
+    rmProject({ dir: container });
   });
 });
 

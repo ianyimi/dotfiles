@@ -87,7 +87,7 @@
   },
   "models": {
     "subagent_selection": "dynamic",
-    "advisor": true,
+    "advisor": false,
     "tiers": {
       "frontier": "anthropic/claude-fable-5",
       "standard": "anthropic/claude-sonnet-5",

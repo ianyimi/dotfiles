@@ -46,6 +46,7 @@ alias cpfd="cp -R"
 alias cm="chezmoi"
 alias cma="bw-session-check && { source ~/.bw-session 2>/dev/null || true; } && bw sync && NODE_OPTIONS='--no-deprecation' chezmoi apply && source ~/.zshrc"
 alias cme="chezmoi edit --watch"
+
 alias tm="tmux"
 alias tma="tmux attach"
 alias tms="tmux kill-session -t"
@@ -136,6 +137,18 @@ alias nvDaily="nvim ~/Documents/The\ Lab/Logs/Daily/"
 
 alias cdVault="cd ~/Documents/The\ Lab/"
 alias nvVault="nvim ~/Documents/The\ Lab/"
+
+alias ompu='omp update'
+# `omp update` upgrades the binary, then re-captures ~/.omp/agent/config.yml
+# into the dotfiles source tree so preference drift/new defaults get tracked.
+# Run `cma` (or commit + apply on another machine) to actually publish it.
+omp() {
+    if [[ "$1" == "update" ]]; then
+        command omp "$@" && chezmoi re-add ~/.omp/agent/config.yml && echo '✅ Dotfiles re-synced'
+    else
+        command omp "$@"
+    fi
+}
 
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm

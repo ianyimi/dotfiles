@@ -15,6 +15,7 @@ import skillOverBudget from "./skillOverBudget.ts";
 import staleCommands from "./staleCommands.ts";
 import stalePackages from "./stalePackages.ts";
 import structureStale from "./structureStale.ts";
+import worktreeAgentCentral from "./worktreeAgentCentral.ts";
 
 /**
  * The static doctor check registry (master §8: no dynamic discovery — determinism).
@@ -37,4 +38,5 @@ export const CHECKS: DoctorCheck[] = [
   contextRulesStale,
   staleDependencies,
   contextCoverage,
+  worktreeAgentCentral,
 ];

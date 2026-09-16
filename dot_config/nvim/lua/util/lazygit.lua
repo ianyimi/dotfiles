@@ -85,7 +85,16 @@ function M.open(opts)
 		end
 	end
 
-	return LazyVim.terminal(cmd, opts)
+	local float = LazyVim.terminal(cmd, opts)
+
+	-- keep the lazygit process (and its collapsed-folder state) alive when
+	-- dismissing the window: intercept `q` in terminal mode before lazygit
+	-- itself receives it as "quit", and just hide the float instead.
+	vim.keymap.set("t", "q", function()
+		float:close()
+	end, { buffer = float.buf, nowait = true, desc = "Hide lazygit (keep running)" })
+
+	return float
 end
 
 function M.set_ansi_color(idx, color)

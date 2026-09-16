@@ -21,7 +21,9 @@ harness_model_role: default
 2. For each group that is not `done`, in order:
    a. Run `harness implement <slug> next` — its stdout is your complete working packet.
       Read every file it points to: the spec section, each context file, naming-conventions.md,
-      and `dependencies/registry.md` sources when the packet lists them.
+      and `dependencies/registry.md` sources when the packet lists them. The spec has a
+      `## Probe Findings` section? Read it FIRST — verdicts there are proven facts: corrected
+      claims are binding design, and listed bugs are known terrain, not new discoveries.
    b. Explore the current codebase state, especially files written by prior groups.
    c. Implement every step in order, following the spec exactly. All names must follow
       naming-conventions.md. Never deviate from the spec without asking.

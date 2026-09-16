@@ -60,3 +60,8 @@ compiles them into `context-rules.yaml`. Agents query it with
    before anything goes upstream — keep it current as the project's definition of "ready".
 5. Writing or editing any skill, reference, or context pointer? Load
    `.agent/skills/shared-references/writing-for-agents.md` first.
+6. `manifest.json#repo.type` is `bare-git-worktrees`? The harness is CENTRAL — one `agents/`
+   dir (a worktree on the dedicated `agents` branch) shared by every worktree via the
+   `.agent` link. Commit harness edits there (`git -C .agent add -A && git -C .agent commit`);
+   read `.agent/skills/shared-references/worktrees.md` before touching worktrees or "fixing"
+   a harness path.
