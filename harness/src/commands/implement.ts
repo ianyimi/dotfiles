@@ -5,6 +5,7 @@ import { writeFileAtomic } from "../lib/fsx.ts";
 import { loadImplementState, saveImplementState, type ImplementState } from "../lib/implementState.ts";
 import { P } from "../lib/paths.ts";
 import { parseSpecTasks, tickGroup, type SpecTasks, type TaskGroup } from "../lib/specTasks.ts";
+import { parseVerifyCommand } from "../lib/verifyCommand.ts";
 import { contextFilesFor } from "./context.ts";
 import { appendLogLine } from "./log.ts";
 
@@ -178,12 +179,17 @@ export function implementNext(props: { root: string; slug: string; from?: string
 }
 
 /**
- * Runs the group's Verify command and records the result in .implement-state.json.
+ * Runs the group's Verify command and records the result in .implement-state.json. The
+ * `verify` field is parsed with {@link parseVerifyCommand}: backtick-quoted shell commands are
+ * extracted and chained with `&&`, a "(from `dir`)" hint sets the spawn cwd (relative to
+ * props.root), and any leftover prose is printed as a note rather than shell-executed — the raw
+ * text was never meant to be fed to `sh -c` verbatim (backticks trigger command substitution).
+ * A Verify text with zero extractable commands (all prose) is treated like the "manual" sentinel.
  *
  * @param props.root - Project root.
  * @param props.slug - Spec slug.
  * @param props.groupId - Group id, e.g. "T1".
- * @param props.confirmed - Required for `Verify: manual` groups.
+ * @param props.confirmed - Required for `Verify: manual` groups and for prose-only Verify text.
  * @param props.now - Injected ISO timestamp (tests); defaults to the current time.
  * @param props.stdout - Line sink.
  * @returns EXIT.OK on pass/confirmed manual; EXIT.FINDINGS on fail or unconfirmed manual.
@@ -200,11 +206,7 @@ export function implementVerify(props: {
   const group = findGroup(loaded, props.groupId);
   const now = props.now ?? new Date().toISOString();
 
-  if (group.verify === "manual") {
-    if (props.confirmed !== true) {
-      props.stdout(`manual verification required for ${group.id} — confirm with the developer, then re-run with --confirmed`);
-      return EXIT.FINDINGS;
-    }
+  const recordManualPass = (): number => {
     const prev = loaded.state.groups[group.id];
     loaded.state.groups[group.id] = {
       attempts: (prev?.attempts ?? 0) + 1,
@@ -217,11 +219,33 @@ export function implementVerify(props: {
     saveImplementState({ specDir: loaded.specDir, state: loaded.state });
     props.stdout(`${group.id} verify: manual — confirmed`);
     return EXIT.OK;
+  };
+
+  if (group.verify === "manual") {
+    if (props.confirmed !== true) {
+      props.stdout(`manual verification required for ${group.id} — confirm with the developer, then re-run with --confirmed`);
+      return EXIT.FINDINGS;
+    }
+    return recordManualPass();
   }
 
+  const parsed = parseVerifyCommand({ verify: group.verify });
+  const shown = parsed.commands.length > 0 ? parsed.commands.join(" && ") : "(no shell command found — manual check only)";
+  props.stdout(`${group.id} verify command: ${shown}${parsed.cwd !== null ? ` (cwd: ${parsed.cwd})` : ""}`);
+  if (parsed.note !== null) props.stdout(`${group.id} verify note (manual check): ${parsed.note}`);
+
+  if (parsed.commands.length === 0) {
+    if (props.confirmed !== true) {
+      props.stdout(`manual verification required for ${group.id} — confirm with the developer, then re-run with --confirmed`);
+      return EXIT.FINDINGS;
+    }
+    return recordManualPass();
+  }
+
+  const cwd = parsed.cwd !== null ? join(props.root, parsed.cwd) : props.root;
   const proc = Bun.spawnSync({
-    cmd: ["sh", "-c", group.verify],
-    cwd: props.root,
+    cmd: ["sh", "-c", parsed.commands.join(" && ")],
+    cwd,
     stdout: "pipe",
     stderr: "pipe",
     timeout: VERIFY_TIMEOUT_MS,

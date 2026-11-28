@@ -1,14 +1,21 @@
 local icons = require("icons")
 local colors = require("colors")
 
+local ARTWORK_PATH = "/tmp/sketchybar_spotify_artwork.jpg"
+local ARTWORK_SIZE = 26 -- px; a hair under the 28px widget background height so it sits inside the bar like the bracketed widgets. Spotify serves 640x640, resized on download
+local last_artwork_url = nil
+
 local media_cover = sbar.add("item", {
 	position = "right",
+	padding_right = 0, -- the group spacer item after widgets.ram already provides the inter-widget gap
 	background = {
 		image = {
 			string = "media.artwork",
-			scale = 0.85,
+			scale = 1,
 		},
 		color = colors.transparent,
+		height = ARTWORK_SIZE,
+		border_width = 0, -- default.lua gives every item a 2px border
 	},
 	label = { drawing = false },
 	icon = { drawing = false },
@@ -111,22 +118,30 @@ media_cover:subscribe("routine", function(env)
 					-- Trim any whitespace including newlines from the URL
 					artworkURL = artworkURL:gsub("%s+", "")
 
-					-- Use an icon as fallback if URL loading fails
-					media_cover:set({
-						icon = {
-							string = "♫",
-							drawing = false
-						},
-						background = {
-							image = {
-								string = artworkURL,
+					-- SketchyBar images only load from local files; passing the URL directly
+					-- logs "Image: File '<url>' not found" on every update (this grew
+					-- sketchybar.out.log to 22 GB). Download once per track change instead.
+					if artworkURL ~= last_artwork_url then
+						last_artwork_url = artworkURL
+						sbar.exec("curl -fsSL -o " .. ARTWORK_PATH .. " '" .. artworkURL:gsub("'", "") .. "'"
+							.. " && sips -z " .. ARTWORK_SIZE .. " " .. ARTWORK_SIZE .. " " .. ARTWORK_PATH .. " >/dev/null", function()
+							media_cover:set({
+								icon = { string = "♫", drawing = false },
+								background = {
+									image = { string = ARTWORK_PATH, scale = 1, drawing = isPlaying },
+									color = colors.transparent
+								},
 								drawing = isPlaying
-							},
-							color = colors.transparent
-						},
-						drawing = isPlaying
-					})
+							})
+						end)
+					else
+						media_cover:set({
+							background = { image = { drawing = isPlaying } },
+							drawing = isPlaying
+						})
+					end
 				else
+					last_artwork_url = nil
 					-- No artwork URL, use music icon
 					media_cover:set({
 						icon = {

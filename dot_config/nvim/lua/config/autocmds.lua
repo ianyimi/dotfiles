@@ -456,25 +456,7 @@ vim.api.nvim_create_autocmd({ "BufWritePost" }, {
 
 		vim.notify("Type definitions updated, restarting TypeScript LSP and ESLint...", vim.log.levels.INFO)
 
-		-- Only restart TypeScript-related LSP clients and ESLint, not all clients
-		-- This preserves keybinds for other language servers
-		local ts_clients = { "ts_ls", "tsserver", "vtsls", "typescript-language-server", "eslint" }
-		local restarted = false
-		for _, client in ipairs(vim.lsp.get_clients()) do
-			if vim.tbl_contains(ts_clients, client.name) then
-				vim.cmd("LspRestart " .. client.id)
-				restarted = true
-			end
-		end
-
-		-- After restart, trigger LspAttach to ensure keymaps are restored
-		-- The LspAttach autocmd in nvim-lspconfig.lua will handle the actual restoration
-		if restarted then
-			vim.defer_fn(function()
-				-- Force a buffer update to trigger LspAttach
-				vim.cmd("doautocmd User LspRestarted")
-			end, 500)
-		end
+		require("util.lsp").restart({ "ts_ls", "tsserver", "vtsls", "typescript-language-server", "eslint" })
 	end,
 })
 
@@ -554,22 +536,7 @@ local function setup_payload_type_watcher()
 
 			vim.notify("Payload types changed, restarting TypeScript LSP and ESLint...", vim.log.levels.INFO)
 
-			-- Only restart TypeScript-related LSP clients and ESLint
-			local ts_clients = { "ts_ls", "tsserver", "vtsls", "typescript-language-server", "eslint" }
-			local restarted = false
-			for _, client in ipairs(vim.lsp.get_clients()) do
-				if vim.tbl_contains(ts_clients, client.name) then
-					vim.cmd("LspRestart " .. client.id)
-					restarted = true
-				end
-			end
-
-			-- After restart, trigger LspAttach to ensure keymaps are restored
-			if restarted then
-				vim.defer_fn(function()
-					vim.cmd("doautocmd User LspRestarted")
-				end, 500)
-			end
+			require("util.lsp").restart({ "ts_ls", "tsserver", "vtsls", "typescript-language-server", "eslint" })
 		end
 	end))
 

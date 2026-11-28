@@ -64,7 +64,7 @@ The bootstrap script will:
 ### CLI Tools
 - Development: git, gh, node, pnpm, npm, fnm, go, lua
 - DevOps: kubectl, k9s, k6, Azure CLI, mongosh
-- Utilities: tmux, tmuxinator, lazygit, lazydocker, fzf, ripgrep, bat, neofetch
+- Utilities: tmux, tmuxinator, lazygit, lazydocker, fzf, ripgrep, bat, fastfetch
 - Shell: zsh with autosuggestions & syntax highlighting, starship prompt
 
 ### Languages & Runtimes

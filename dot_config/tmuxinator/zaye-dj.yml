@@ -10,5 +10,5 @@ windows:
   - shell:
       layout: main-vertical
       panes:
-        - neofetch
-        - neofetch
+        - fastfetch
+        - fastfetch

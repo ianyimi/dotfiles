@@ -178,48 +178,15 @@ keymap.set("n", "<S-q>", "<nop>")
 
 keymap.set("n", "<a-C-h>", ":h <Space>", { desc = "[H]elp" })
 
--- LSP restart with keymap restoration
+-- Restart every active LSP client (vtsls, eslint, tailwind, ...) in place.
 keymap.set("n", "<leader>rr", function()
-	vim.notify("Restarting all LSP servers (including ESLint)...", vim.log.levels.INFO)
-
-	-- Restart all active LSP clients including ESLint
-	local clients = vim.lsp.get_clients()
-	local restarted_count = 0
-	for _, client in ipairs(clients) do
-		vim.cmd("LspRestart " .. client.id)
-		restarted_count = restarted_count + 1
+	local restarted = require("util.lsp").restart()
+	if #restarted == 0 then
+		vim.notify("No active LSP clients to restart", vim.log.levels.WARN)
+	else
+		vim.notify("Restarting LSP: " .. table.concat(restarted, ", "), vim.log.levels.INFO)
 	end
-
-	-- After restart, ensure keymaps are restored for all buffers
-	-- The LspAttach autocmd will handle the actual restoration
-	vim.defer_fn(function()
-		-- Get all buffers with LSP clients
-		local buffers_with_lsp = {}
-		for _, client in ipairs(vim.lsp.get_clients()) do
-			for _, buf in ipairs(vim.lsp.get_buffers_by_client_id(client.id)) do
-				buffers_with_lsp[buf] = true
-			end
-		end
-
-		-- Trigger LspAttach for each buffer to ensure keymaps are restored
-		local restored_count = 0
-		for buf, _ in pairs(buffers_with_lsp) do
-			if vim.api.nvim_buf_is_valid(buf) then
-				vim.api.nvim_exec_autocmds("LspAttach", { buffer = buf })
-				restored_count = restored_count + 1
-			end
-		end
-
-		if restored_count > 0 then
-			vim.notify(
-				string.format("LSP restarted (%d server(s), %d buffer(s))", restarted_count, restored_count),
-				vim.log.levels.INFO
-			)
-		else
-			vim.notify(string.format("LSP restarted (%d server(s))", restarted_count), vim.log.levels.INFO)
-		end
-	end, 500)
-end, { desc = "[R]estart LSP (with keymap restore)" })
+end, { desc = "[R]estart LSP" })
 
 -- Lua keybind to copy the file path of the current buffer to the clipboard with home directory replaced by ~
 vim.keymap.set("n", "<leader>cp", function()

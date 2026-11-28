@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { mkTmpProject, rmProject, runCli } from "../../test/helpers.ts";
 import { DEMO_SPEC_TASKS, seedDemoSpec } from "../../test/specFixture.ts";
@@ -157,6 +157,62 @@ describe("implement verify + done — full loop", () => {
     expect(readState(specDir).groups.T3).toMatchObject({ last_result: "pass", last_exit_code: null });
     const d = await runCli({ argv: ["implement", "demo-feature", "done", "T3"], cwd: dir });
     expect(d.code).toBe(0);
+    rmProject({ dir });
+  });
+});
+
+describe("implement verify — markdown Verify: text (2026-10-18-run-recovery regression)", () => {
+  test("backtick commands + cwd hint run for real; prose never reaches the shell", async () => {
+    const { dir, specDir } = setup();
+    mkdirSync(join(dir, "sub"), { recursive: true });
+    writeFileSync(join(dir, "sub", "marker.txt"), "x");
+    const verifyLine =
+      "Verify: `node -e \"process.exit(require('fs').existsSync('marker.txt') ? 0 : 1)\"` (from `sub`) passes; " +
+      "open `/workflows/volunteer-engagement` and confirm the button moved.";
+    const text = `${DEMO_SPEC_TASKS}\n## T4 — Cwd + prose demo\nWhy: regression for the markdown Verify parser.\n${verifyLine}\n\n- [ ] 1. n/a\n`;
+    writeFileSync(tasksPath(specDir), text);
+
+    const v = await runCli({ argv: ["implement", "demo-feature", "verify", "T4"], cwd: dir });
+    expect(v.stdout).toContain("T4 verify command: node -e");
+    expect(v.stdout).toContain("(cwd: sub)");
+    expect(v.stdout).toContain("T4 verify note (manual check): passes; open `/workflows/volunteer-engagement` and confirm the button moved.");
+    expect(v.stdout).not.toContain("command not found");
+    expect(v.stdout).toContain("T4 verify: pass");
+    expect(v.code).toBe(0);
+    expect(readState(specDir).groups.T4).toMatchObject({ last_result: "pass", last_exit_code: 0 });
+    rmProject({ dir });
+  });
+
+  test("two backtick-quoted commands on one Verify line chain with && and run from the hinted cwd", async () => {
+    const { dir, specDir } = setup();
+    mkdirSync(join(dir, "sub"), { recursive: true });
+    writeFileSync(join(dir, "sub", "run.js"), "process.exit(0);\n");
+    const text =
+      `${DEMO_SPEC_TASKS}\n## T5 — Two commands\nWhy: regression — several backtick-quoted commands on one Verify line.\n` +
+      "Verify: `node run.js` (from `sub`) passes; `node run.js` still passes.\n\n- [ ] 1. n/a\n";
+    writeFileSync(tasksPath(specDir), text);
+
+    const v = await runCli({ argv: ["implement", "demo-feature", "verify", "T5"], cwd: dir });
+    expect(v.stdout).toContain("T5 verify command: node run.js && node run.js");
+    expect(v.stdout).toContain("(cwd: sub)");
+    expect(v.stdout).toContain("T5 verify: pass");
+    expect(v.code).toBe(0);
+    rmProject({ dir });
+  });
+
+  test("no command-shaped backtick span behaves like manual: requires --confirmed", async () => {
+    const { dir, specDir } = setup();
+    const text =
+      `${DEMO_SPEC_TASKS}\n## T6 — Pure manual, markdown-flavored\nWhy: regression — prose-only Verify text with no real command.\n` +
+      "Verify: open `/settings` and confirm the toggle is on.\n\n- [ ] 1. n/a\n";
+    writeFileSync(tasksPath(specDir), text);
+
+    const v1 = await runCli({ argv: ["implement", "demo-feature", "verify", "T6"], cwd: dir });
+    expect(v1.code).toBe(1);
+    expect(v1.stdout).toContain("manual verification required for T6");
+    const v2 = await runCli({ argv: ["implement", "demo-feature", "verify", "T6", "--confirmed"], cwd: dir });
+    expect(v2.code).toBe(0);
+    expect(readState(specDir).groups.T6).toMatchObject({ last_result: "pass", last_exit_code: null });
     rmProject({ dir });
   });
 });

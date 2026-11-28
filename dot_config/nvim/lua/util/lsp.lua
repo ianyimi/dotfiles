@@ -21,6 +21,26 @@ function M.get_clients(opts)
   return opts and opts.filter and vim.tbl_filter(opts.filter, ret) or ret
 end
 
+--- Restart active LSP clients in place via Nvim 0.12's builtin `:lsp restart`
+--- (lspconfig no longer defines `:LspRestart` once `:lsp` exists). Each client is
+--- stopped and relaunched with its original config and re-attached to its buffers,
+--- which fires a real LspAttach, so on_attach keymaps come back on their own.
+---@param names? string[] client names to restart; nil = every active client
+---@return string[] restarted client names (deduplicated)
+function M.restart(names)
+  local seen, restart = {}, {} ---@type table<string, boolean>, string[]
+  for _, client in ipairs(vim.lsp.get_clients()) do
+    if not seen[client.name] and (not names or vim.list_contains(names, client.name)) then
+      seen[client.name] = true
+      restart[#restart + 1] = client.name
+    end
+  end
+  if #restart > 0 then
+    vim.cmd.lsp({ args = { "restart", unpack(restart) } })
+  end
+  return restart
+end
+
 ---@param on_attach fun(client:vim.lsp.Client, buffer)
 ---@param name? string
 function M.on_attach(on_attach, name)

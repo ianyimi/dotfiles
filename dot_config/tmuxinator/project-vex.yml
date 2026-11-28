@@ -11,7 +11,7 @@ windows:
       layout: main-vertical
       panes:
         - nv
-        - neofetch
+        - fastfetch
   - agents:
       layout: even-horizontal
       panes:

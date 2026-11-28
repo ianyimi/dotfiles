@@ -171,6 +171,24 @@
         state: present
       ignore_errors: true
 
+    - name: Check Install - TradingView
+      community.general.homebrew_cask:
+        name: tradingview
+        state: present
+      ignore_errors: true
+
+    # Cask "App" artifacts are MOVED out of the Caskroom into /Applications and keep
+    # their original mtime. Spotlight often never indexes the moved bundle, so the app
+    # launches fine but is invisible to Cmd-Space. Re-register with LaunchServices and
+    # force a metadata import for every installed app.
+    - name: Re-register installed apps with LaunchServices and Spotlight
+      ansible.builtin.shell: |
+        /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
+          -f -R -domain local -domain system -domain user
+        mdimport /Applications
+      changed_when: false
+      ignore_errors: true
+
 - name: Brew Install (CLI)
   hosts: localhost
   become: false
@@ -179,20 +197,20 @@
   vars:
     brew_user: "{{ ansible_env.SUDO_USER | default(ansible_user_id) }}"
   tasks:
-    - name: Tap sst/tap (required for opencode)
-      become: true
-      become_user: "{{ brew_user }}"
-      community.general.homebrew_tap:
-        name: sst/tap
-        state: present
-
-    - name: Install opencode (from sst/tap)
-      become: true
-      become_user: "{{ brew_user }}"
-      community.general.homebrew:
-        name: sst/tap/opencode
-        state: present
-        update_homebrew: true
+    # - name: Tap sst/tap (required for opencode)
+    #   become: true
+    #   become_user: "{{ brew_user }}"
+    #   community.general.homebrew_tap:
+    #     name: sst/tap
+    #     state: present
+    #
+    # - name: Install opencode (from sst/tap)
+    #   become: true
+    #   become_user: "{{ brew_user }}"
+    #   community.general.homebrew:
+    #     name: sst/tap/opencode
+    #     state: present
+    #     update_homebrew: true
 
     - name: Check Install - Git
       community.general.homebrew:
@@ -218,6 +236,18 @@
     - name: Install Claude Code (native install with auto-updates)
       ansible.builtin.shell: curl -fsSL https://claude.ai/install.sh | bash
       when: claude_code_check.rc != 0
+
+    - name: Install Sesori Bridge (self-updating; launcher at ~/.local/bin/sesori-bridge)
+      ansible.builtin.shell: curl -fsSL https://sesori.com/install.sh | bash
+      args:
+        creates: "{{ ansible_facts['env']['HOME'] }}/.local/share/sesori/bin/sesori-bridge"
+
+    - name: Sesori Bridge - disable every harness plugin except omp
+      # Unused plugins otherwise spin up their harness (e.g. a private OpenCode
+      # server) on every bridge start and spam errors. Idempotent: re-disabling exits 0.
+      ansible.builtin.command: "{{ ansible_facts['env']['HOME'] }}/.local/share/sesori/bin/sesori-bridge config plugins disable {{ item }}"
+      loop: [antigravity, claude, codex, copilot, cursor, deepseek, grok, hermes, opencode, pi]
+      changed_when: false
 
     - name: Check Install - Bat
       community.general.homebrew:
@@ -352,9 +382,9 @@
         name: tmuxinator
         state: present
 
-    - name: Check Install - Neofetch
+    - name: Check Install - Fastfetch (neofetch replacement; neofetch was removed from Homebrew)
       community.general.homebrew:
-        name: neofetch
+        name: fastfetch
         state: present
 
     - name: Check Install - curl

@@ -92,6 +92,19 @@ return {
         })
       end, "[G]oto [R]eferences")
       map("<leader>cd", vim.diagnostic.open_float, "[S]how [D]iagnostic")
+      map("<leader>cD", function()
+        -- Same float as <leader>cd, then yank its whole contents (like VGy inside
+        -- it) without moving focus into the float.
+        local float_buf = vim.diagnostic.open_float()
+        if not float_buf then
+          vim.notify("No diagnostic under cursor", vim.log.levels.WARN)
+          return
+        end
+        local text = table.concat(vim.api.nvim_buf_get_lines(float_buf, 0, -1, false), "\n")
+        vim.fn.setreg('"', text, "V")
+        vim.fn.setreg("+", text, "V")
+        vim.notify("Diagnostic copied", vim.log.levels.INFO)
+      end, "[C]opy [D]iagnostic")
       map("gI", function()
         require("telescope.builtin").lsp_implementations()
       end, "[G]oto [I]mplementation")
@@ -230,7 +243,11 @@ return {
             "typescriptreact", "vue", "svelte", "templ",
           },
           -- Support Tailwind v4 CSS-based config (no tailwind.config.js needed)
-          -- For monorepos: add tailwind.css with "@import tailwindcss" at root
+          -- For monorepos: add tailwind.css with "@import tailwindcss" at root.
+          -- Packages that own no Tailwind config of their own (e.g. a shared
+          -- component library consumed by multiple apps) fall back to the
+          -- workspace root via pnpm-workspace.yaml/turbo.json/lerna.json/nx.json
+          -- so the server still attaches instead of finding no root at all.
           root_dir = require("lspconfig.util").root_pattern(
             "tailwind.config.js",
             "tailwind.config.cjs",
@@ -240,7 +257,11 @@ return {
             "postcss.config.js",
             "postcss.config.cjs",
             "postcss.config.mjs",
-            "postcss.config.ts"
+            "postcss.config.ts",
+            "pnpm-workspace.yaml",
+            "turbo.json",
+            "lerna.json",
+            "nx.json"
           ),
           settings = {
             tailwindCSS = {
@@ -276,7 +297,10 @@ return {
             -- (perfectionist sorting, import dedup, jsdoc fixes, etc.)
             -- before the file is written. Completely separate from conform/oxfmt
             -- which handles whitespace/formatting — they don't interfere.
+            -- Per-buffer group cleared on each attach: an LSP restart re-runs
+            -- on_attach, and without it every restart stacks another fix-on-save.
             vim.api.nvim_create_autocmd("BufWritePre", {
+              group = vim.api.nvim_create_augroup("eslint_fix_on_save_" .. bufnr, { clear = true }),
               buffer = bufnr,
               callback = function()
                 -- undojoin merges ESLint's buffer changes into the previous undo
@@ -305,11 +329,14 @@ return {
             "typescript.tsx", "vue", "svelte", "astro", "htmlangular",
           },
           settings = {
-            useFlatConfig = true,             -- Enable ESLint 9+ flat config support
-            format = false,                   -- oxfmt handles formatting, not ESLint
-            codeActionOnSave = { enable = false }, -- handled by BufWritePre above
+            useFlatConfig = true,                   -- Enable ESLint 9+ flat config support
+            format = false,                         -- oxfmt handles formatting, not ESLint
+            codeActionOnSave = { enable = false },  -- handled by BufWritePre above
             workingDirectories = { mode = "auto" }, -- Smart project detection
-            run = "onSave",                   -- Less CPU intensive than onType
+            run = "onSave",                         -- Less CPU intensive than onType
+            settings = {
+              vtsls = { autoUseWorkspaceTsdk = true },
+            },
           },
         })
       else

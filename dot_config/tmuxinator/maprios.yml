@@ -8,13 +8,13 @@ windows:
       # 'before' represents legacy functionality and will be deprecated in a future release, in favour of 'after'
       # synchronize: after
       panes:
-        - neofetch
-        - neofetch
+        - fastfetch
+        - fastfetch
   - nvim:
       layout: 47ac,215x58,0,0{107x58,0,0,8,107x58,108,0,9}
       panes:
         - nv
-        - neofetch
+        - fastfetch
   - agents:
       layout: even-horizontal
       panes:

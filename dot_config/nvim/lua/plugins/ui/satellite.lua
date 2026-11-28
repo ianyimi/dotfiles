@@ -39,11 +39,13 @@ return {
         -- - SatelliteDiagnosticHint (default links to DiagnosticHint)
       },
       gitsigns = {
-        -- Disabled: recomputes hunk positions per window per redraw
-        -- (handlers/gitsigns.lua:63 -> gitsigns/actions.lua:681 ->
-        -- gitsigns/hunks.lua:115) and supplied 3 of the 4 hottest frames in an
-        -- 87ms stall. The gutter signs already carry this information.
-        enable = false,
+        -- Enabled with the marks cache installed in `config` below. Uncached,
+        -- `handler.update` (satellite/handlers/gitsigns.lua:55-96) re-ran
+        -- `gitsigns.get_hunks` on every render tick (CursorMoved, WinScrolled,
+        -- BufEnter), which regressed Oil first-open (>5s) and Telescope on
+        -- 2026-09-22. If a stall reappears (:PerfStart / :PerfReport), set
+        -- this back to false -- the gutter signs carry the same hunk info.
+        enable = true,
         signs = { -- can only be a single character (multibyte is okay)
           add = "│",
           change = "│",
@@ -96,6 +98,75 @@ return {
       util.virtual_line_count = function(...)
         local ok1, res = pcall(orig_vlc, ...)
         return ok1 and res or 0
+      end
+    end
+
+    -- Memoize the gitsigns handler's marks. Hunks only change when gitsigns
+    -- recomputes, and gitsigns announces that with `User GitSignsUpdate`
+    -- (already debounced inside gitsigns). Every other render trigger --
+    -- cursor moves, scrolling, entering a window -- reuses the cached marks.
+    -- Scoped to satellite's handler, NOT a global `gitsigns.get_hunks`
+    -- override, so lualine/hunk navigation keep live data. The key carries
+    -- window height and line count because `row_to_barpos` depends on them.
+    local ok_gs = pcall(require, "satellite.handlers.gitsigns")
+    local ok_h, handlers = pcall(require, "satellite.handlers")
+    if ok_gs and ok_h then
+      for _, h in ipairs(handlers.handlers) do
+        if h.name == "gitsigns" then
+          local api = vim.api
+          local orig_update = h.update
+          local gen = {} ---@type table<integer, integer> bufnr -> generation
+          local global_gen = 0
+          local cache = {} ---@type table<integer, {key: string, marks: table}> winid -> entry
+
+          h.update = function(bufnr, winid)
+            local key = table.concat({
+              bufnr,
+              global_gen,
+              gen[bufnr] or 0,
+              api.nvim_win_get_height(winid),
+              api.nvim_buf_line_count(bufnr),
+            }, ":")
+            local entry = cache[winid]
+            if entry and entry.key == key then return entry.marks end
+
+            local marks = orig_update(bufnr, winid)
+            -- Don't cache results computed before gitsigns loaded, or cut
+            -- short because the window switched buffers mid-computation.
+            if package.loaded.gitsigns
+              and api.nvim_win_is_valid(winid)
+              and api.nvim_win_get_buf(winid) == bufnr
+            then
+              cache[winid] = { key = key, marks = marks }
+            end
+            return marks
+          end
+
+          local group = api.nvim_create_augroup("satellite_gitsigns_cache", { clear = true })
+          api.nvim_create_autocmd("User", {
+            group = group,
+            pattern = "GitSignsUpdate",
+            callback = function(ev)
+              -- gitsigns/status.lua sends data.buffer; gitsigns.lua:85,135
+              -- fire without data, meaning "anything may have changed".
+              local buf = ev.data and ev.data.buffer
+              if buf then
+                gen[buf] = (gen[buf] or 0) + 1
+              else
+                global_gen = global_gen + 1
+              end
+            end,
+          })
+          api.nvim_create_autocmd("WinClosed", {
+            group = group,
+            callback = function(ev) cache[tonumber(ev.match)] = nil end,
+          })
+          api.nvim_create_autocmd("BufWipeout", {
+            group = group,
+            callback = function(ev) gen[ev.buf] = nil end,
+          })
+          break
+        end
       end
     end
   end,
