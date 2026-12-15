@@ -1,0 +1,11 @@
+# /Users/zaye/.config/tmuxinator/zaye-dotfiles.yml
+
+name: zaye-career
+root: ~/Documents/Career
+
+windows:
+  - nvim:
+      layout: even-horizontal
+      panes:
+        - nv
+        - claude

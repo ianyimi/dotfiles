@@ -1,5 +1,5 @@
 name: project-vex
-root: ~/Documents/Projects/vex.git/dev/
+root: ~/Developer/vex.git/dev/
 
 windows:
   - node:

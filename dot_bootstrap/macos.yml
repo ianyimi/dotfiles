@@ -99,9 +99,16 @@
         state: present
       ignore_errors: true
 
-    - name: Check Install - Arc Browser
+    - name: Tap ardia-browser/tap
+      become: false
+      community.general.homebrew_tap:
+        name: ardia-browser/tap
+        state: present
+
+    - name: Check Install - Ardia Browser
+      become: false
       community.general.homebrew_cask:
-        name: arc
+        name: ardia-browser/tap/ardia
         state: present
       ignore_errors: true
 
@@ -624,13 +631,30 @@
   hosts: localhost
   become: false
   tasks:
+    - name: Check if sketchybar-app-font repository exists
+      ansible.builtin.stat:
+        path: "{{ ansible_facts['env']['HOME'] }}/packages/sketchybar-app-font/.git"
+      register: sketchybar_font_repo_stat
+
+    # Fast-forward only: git refuses to overwrite untracked files, so custom icons
+    # (svgs/:name:.svg + mappings/:name:) survive. If upstream adds an icon with the
+    # same name, the pull fails and the current checkout is kept.
+    - name: Pull latest sketchybar-app-font (keeps local custom icons)
+      when: sketchybar_font_repo_stat.stat.exists
+      ansible.builtin.command: git pull --ff-only
+      args:
+        chdir: "{{ ansible_facts['env']['HOME'] }}/packages/sketchybar-app-font"
+      register: sketchybar_font_pull
+      changed_when: "sketchybar_font_pull.rc == 0 and 'Already up to date' not in sketchybar_font_pull.stdout"
+      ignore_errors: true
+
     - name: Check if sketchybar-app-font dist exists
       ansible.builtin.stat:
         path: "{{ ansible_facts['env']['HOME'] }}/packages/sketchybar-app-font/dist/icon_map.lua"
       register: sketchybar_dist_stat
 
     - name: Update sketchybar-app-font dependencies
-      when: not sketchybar_dist_stat.stat.exists
+      when: not sketchybar_dist_stat.stat.exists or sketchybar_font_pull is changed
       ansible.builtin.command: pnpm install
       args:
         chdir: "{{ ansible_facts['env']['HOME'] }}/packages/sketchybar-app-font"
@@ -654,7 +678,7 @@
         force: no
 
     - name: Build and install latest sketchybar-app-font and update icon map script
-      when: not sketchybar_dist_stat.stat.exists
+      when: not sketchybar_dist_stat.stat.exists or sketchybar_font_pull is changed
       ansible.builtin.command: pnpm run build:install "{{ ansible_facts['env']['HOME'] }}/.config/sketchybar/scripts/my-script.sh"
       args:
         chdir: "{{ ansible_facts['env']['HOME'] }}/packages/sketchybar-app-font"

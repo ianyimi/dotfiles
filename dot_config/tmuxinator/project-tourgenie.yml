@@ -1,5 +1,5 @@
 name: project-tourgenie
-root: ~/Documents/Projects/tourgenie/
+root: ~/Developer/tourgenie/
 
 windows:
   - node:

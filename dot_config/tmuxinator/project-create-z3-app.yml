@@ -1,7 +1,7 @@
 # /Users/zaye/.config/tmuxinator/project-astro-r3f.yml
 
 name: project-create-z3-app
-root: ~/Documents/Projects/create-z3-app.git/dev/
+root: ~/Developer/create-z3-app.git/dev/
 
 windows:
   - node:

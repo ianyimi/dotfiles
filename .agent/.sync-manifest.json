@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated_at_sha": "42718a6596aef17a2146fa67b2d078ca1c4b6793",
+  "generated_at_sha": "1f2cfe0bcd5ea8a134d1988067a81deba6e09b97",
   "entries": [
     {
       "path": ".agent/context-rules.yaml",
@@ -35,7 +35,7 @@
     {
       "path": ".claude/commands/dev-spec.md",
       "kind": "generated",
-      "target_or_hash": "6c5c79b7e2d29ef9a77a7f2b756e9a5d3120464d759077aea7cb0ec3ce40ec59",
+      "target_or_hash": "f546255c6d6f02ab9ff3ff501079e27018b7dddc27281c2f3f1dff00f7e6499d",
       "platform": "claude"
     },
     {
@@ -72,6 +72,12 @@
       "path": ".claude/commands/harness-pull.md",
       "kind": "generated",
       "target_or_hash": "8ec83c8834eeecc77fdf1d82a19d84ea0fcffb728fa2ccc5a0feec25619bd10c",
+      "platform": "claude"
+    },
+    {
+      "path": ".claude/commands/harness-radar.md",
+      "kind": "generated",
+      "target_or_hash": "3e023dff9a936286e15063694bac56e23a1106a1da2d661ed9dca554e1e0aad9",
       "platform": "claude"
     },
     {
@@ -167,7 +173,7 @@
     {
       "path": ".omp/agents/dev-spec.md",
       "kind": "generated",
-      "target_or_hash": "c78e9fda246fa83ed5483859eae66795a0b4b929561523b358cf66771f21ae7d",
+      "target_or_hash": "7342526afbbadbf8d1847cab27592e205ff46e6b9fc2a62eed137251093f6598",
       "platform": "omp"
     },
     {
@@ -186,6 +192,12 @@
       "path": ".omp/agents/harness-config.md",
       "kind": "generated",
       "target_or_hash": "ef027aa4c6c090f11c1ee2e528cd3f35d46ac7570d8762af0e4f34e3ea7b2181",
+      "platform": "omp"
+    },
+    {
+      "path": ".omp/agents/harness-radar.md",
+      "kind": "generated",
+      "target_or_hash": "22b0872cc0c2fdd4c48e6cb1039469ff4c9e3b5cb917d08dd68bbc86de3458fc",
       "platform": "omp"
     },
     {
@@ -395,7 +407,7 @@
     {
       "path": ".omp/prompts/dev-spec.md",
       "kind": "generated",
-      "target_or_hash": "d446982c9ef3b4598733241e25f362eecae441fde78007d7532d8b8714a0e163",
+      "target_or_hash": "c377537bf2cabb1d37e834ad2a648874832f212b55157ac5d92eba42100cf37b",
       "platform": "omp"
     },
     {
@@ -426,6 +438,12 @@
       "path": ".omp/prompts/harness-pull.md",
       "kind": "generated",
       "target_or_hash": "db9d26de0bfd05f1c7c1b4b0174dc9b87c887b2119060823d96af5895ff0781d",
+      "platform": "omp"
+    },
+    {
+      "path": ".omp/prompts/harness-radar.md",
+      "kind": "generated",
+      "target_or_hash": "571d28e94ca1a93ce4fb4dbf41beb6997afe88d277fda2bf13ba5b4bb0193b19",
       "platform": "omp"
     },
     {

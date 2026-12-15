@@ -1,5 +1,5 @@
 name: project-spotify-playlist-visualizer
-root: ~/Documents/Projects/spotify-playlist-visualizer.git/dev
+root: ~/Developer/spotify-playlist-visualizer.git/dev
 
 windows:
   - node:

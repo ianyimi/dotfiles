@@ -1,7 +1,7 @@
 # /Users/zaye/.config/tmuxinator/project-astro-r3f.yml
 
 name: project-payloadcms-redis-plugin
-root: ~/Documents/Projects/payloadcms-redis-plugin.git/dev
+root: ~/Developer/payloadcms-redis-plugin.git/dev
 
 windows:
   - node:

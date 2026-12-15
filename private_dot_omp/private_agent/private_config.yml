@@ -1,4 +1,4 @@
-setupVersion: 2
+setupVersion: 3
 modelRoles:
   commit: anthropic/claude-haiku-4-5
   smol: anthropic/claude-opus-4-8
@@ -8,10 +8,16 @@ extensions:
   - /Users/zaye/.config/nvim/scripts/undo-guard-omp-hook.ts
 composer:
   shape: box
+  predictions: false
 spelling:
   autocomplete: "off"
 dev:
   autoqaConsent: granted
 claudeResets:
-  autoRedeem: "no"
+  autoRedeem5h: "no"
+  autoRedeemWeekly: "no"
 hideThinkingBlock: true
+update:
+  auto: false
+commit:
+  enabled: false

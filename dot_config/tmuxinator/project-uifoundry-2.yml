@@ -1,5 +1,5 @@
 name: project-uifoundry-2
-root: ~/Documents/Projects/uifoundry-v2.git/dev/
+root: ~/Developer/uifoundry-v2.git/dev/
 
 windows:
   - node:

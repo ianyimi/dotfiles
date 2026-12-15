@@ -31,3 +31,12 @@ date, file(s), change, trigger quote.
   .agent/ = this repo's local clone; nested dotfile harnesses off-limits) — "almost all
   edits i will want in the harness template files and generalized ... when i refer to the
   main harness i am referring to the harness folder".
+- 2026-12-14 — .agent/skills/harness-radar/ — new main-repo-only skill: researches agent-coding
+  paradigms since `docs/research/harness-radar/LAST_RUN`, writes a dated report, asks which
+  items to adopt, hands off to dev-spec. Seed report 2026-12-14.md — "create a skill ... where
+  an agent will research new paradigms ... and return with a plan of action" / "track when the
+  last update was made so it knows how recently the information must be".
+- 2026-12-14 — .agent/skills/commit/SKILL.md — dotfiles-only override above "## Steps": every
+  commit run produces exactly ONE commit for the whole working tree (no clustering) —
+  "everything needs to be in one commit. always everytime. never multiple. im committing all
+  files at once".

@@ -47,6 +47,13 @@ several — always wins over the default one-cluster-per-concern clustering in s
    the `agents` branch (linked as `.agent`) and never appears in this worktree's status. Also
    run `git -C .agent status --porcelain` — its changes are part of this run.
 
+**This repo: ALWAYS exactly ONE commit per run** (standing developer instruction,
+2026-12-14 — "everything needs to be in one commit. always everytime. never multiple").
+The developer commits all files at once. Skip clustering in step 2: the whole working tree
+is one cluster → one raw `YYYY-MM-DD.commit.md`, one ledger section, `git add -A`. Use the
+multi-concern body shape (bold-headed paragraph per concern) instead of splitting. Still
+write one session-log entry per work block (steps 3–4, 7) — only the commit count is fixed.
+
 ## Steps
 
 1. **Read the mode.** `workflow.commit_mode` in `.agent/manifest.json`: `"message-only"`

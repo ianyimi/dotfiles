@@ -1,5 +1,5 @@
 name: project-next-saas-starter
-root: ~/Documents/Projects/next-saas-starter.git/dev/
+root: ~/Developer/next-saas-starter.git/dev/
 
 windows:
   - node:

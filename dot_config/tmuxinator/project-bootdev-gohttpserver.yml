@@ -1,7 +1,7 @@
 # /Users/zaye/.config/tmuxinator/project-astro-r3f.yml
 
 name: project-bootdev-gohttpserver
-root: ~/Documents/Projects/bootdev/go/httpfromtcp
+root: ~/Developer/bootdev/go/httpfromtcp
 
 windows:
   - node:

@@ -1,5 +1,5 @@
 name: maprios-app
-root: ~/Documents/Projects/maprios-app.git/dev
+root: ~/Developer/maprios-app.git/dev
 
 windows:
   - node:

@@ -976,12 +976,12 @@ pi.on("session_start", async (event, ctx) => {
 
 | Asset | Current location |
 |-------|-----------------|
-| Vex commands (source) | `/Users/zaye/Documents/Projects/vex.git/dev/.claude/commands/` |
-| Maprios commands (source) | `/Users/zaye/Documents/Projects/maprios-app.git/dev/.claude/commands/` |
+| Vex commands (source) | `/Users/zaye/Developer/vex.git/dev/.claude/commands/` |
+| Maprios commands (source) | `/Users/zaye/Developer/maprios-app.git/dev/.claude/commands/` |
 | Chezmoi commands (source) | `/Users/zaye/.local/share/chezmoi/.claude/commands/` |
-| Agent-OS skills (global) | `/Users/zaye/Documents/Projects/.claude/skills/` |
-| Vex standards | `/Users/zaye/Documents/Projects/vex.git/dev/agent-os/standards/` |
-| Vex product docs | `/Users/zaye/Documents/Projects/vex.git/dev/agent-os/product/` |
+| Agent-OS skills (global) | `/Users/zaye/Developer/.claude/skills/` |
+| Vex standards | `/Users/zaye/Developer/vex.git/dev/agent-os/standards/` |
+| Vex product docs | `/Users/zaye/Developer/vex.git/dev/agent-os/product/` |
 | This guide | `/Users/zaye/.local/share/chezmoi/pi-agent-guide.md` |
 
 ### Pi config locations (after setup)
