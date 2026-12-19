@@ -1,7 +1,8 @@
 ---
 name: sync-spec
-description: Run AFTER implementation and BEFORE commit on high-care projects. Aligns the
-  spec with what was actually built and harvests patterns into the standards files.
+description: Aligns the spec with what was actually built and harvests patterns into the
+  standards files. Runs automatically from the commit skill when a spec matches the dirty
+  paths; run directly to sync before committing or to extract patterns mid-stream.
   Triggers on "sync spec", "update the spec", "extract patterns", "/sync-spec".
 ---
 
@@ -14,6 +15,8 @@ description: Run AFTER implementation and BEFORE commit on high-care projects. A
 
 ## Steps
 1. **Identify** — `harness spec list`; confirm with the developer which spec was implemented.
+   Invoked from the commit skill? The caller already matched the spec to the dirty paths —
+   take its slug, skip the confirmation, and stay fully autonomous (commit asks nothing).
 2. **Diff** — compare the implemented code (git diff + files matched by the spec's `touches`
    globs) against the spec's code blocks. Load `references/pattern-extraction.md`; classify
    every deviation: naming, structure, API shape, style, scope.
@@ -27,9 +30,15 @@ description: Run AFTER implementation and BEFORE commit on high-care projects. A
    ` [supersedes P-MMM]` instead of editing the old entry. If doctor reports
    preferences-over-budget → run `harness pref compact` (see `references/compaction-rules.md`)
    — never hand-compact.
-5. **Anti-patterns** — every corrected agent mistake appends to `docs/standards/anti-patterns.md`
-   as `- AP-NNN (YYYY-MM-DD, seen 1x) <rule>`, or bumps an existing entry's `seen Nx` counter.
-   NEVER compact or delete from this file.
+5. **Anti-patterns** — every corrected agent mistake (including review-loop findings from the
+   final report) appends to `docs/standards/anti-patterns.md` as
+   `- AP-NNN (YYYY-MM-DD, seen 1x) <rule>`, or bumps an existing entry's `seen Nx` counter.
+   NEVER compact or delete from this file. A finding CLASS seen ≥2× (same AP bumped to
+   `seen 2x`+) → propose a lint/ast-grep rule that catches it mechanically, appended to
+   `manifest.json#verification.checks`; only fall back to prose when the class genuinely
+   can't be expressed as a check (needs judgment, not a pattern match). Once a check
+   enforces an AP line, add `enforced_by: <check name>` to that line — the entry stays
+   (history), the check now does the catching.
 6. **Naming** — the developer renamed something the spec generated? Update
    `naming-conventions.md` (fix the rule's pattern/examples, or record the identifier
    convention in prose), then run `harness struct` so directory-structure.md re-annotates.

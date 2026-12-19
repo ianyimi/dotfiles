@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { loadProjectContext } from "../commands/sync.ts";
 import { mkTmpProject, rmProject } from "../../test/helpers.ts";
-import { claudeAdapter } from "./claude.ts";
+import { CLAUDE_DENY_BASELINE, claudeAdapter, claudeSettingsFragment } from "./claude.ts";
 
 const CLAUDE_MD_GOLDEN = `@.agent/AGENTS.md
 
@@ -13,7 +13,7 @@ At the start of every message, classify the intent:
   - "implement / build this / run the spec" → load implement/SKILL.md
   - "commit / generate commit message / end of session" → load commit/SKILL.md
   - "sync spec / update the spec / extract patterns" → load sync-spec/SKILL.md
-  - "polish / review the code / check for completeness" → load polish/SKILL.md
+  - "review / polish / check the code" → load review/SKILL.md
   - "research / learn about / how does X work" → load research/SKILL.md or learn/SKILL.md
   - General project question → read state.md, answer from harness context
 
@@ -71,5 +71,33 @@ describe("claudeAdapter.plan", () => {
     expect(paths).toContain(".claude/commands/harness-init.md");
     expect(paths).not.toContain(".claude/commands/init.md");
     rmProject({ dir });
+  });
+
+  test("verification.hooks: true gains PostToolUse/TaskCompleted/Stop hooks + deny baseline + project additions (D8/D9)", () => {
+    const dir = mkTmpProject({ fixture: "initialized" });
+    const { ctx } = loadProjectContext({ root: dir });
+    const ctx2 = {
+      ...ctx,
+      manifest: { ...ctx.manifest, verification: { checks: [], hooks: true, deny: ["Bash(curl *)"] } },
+    };
+    const plan = claudeAdapter.plan({ ctx: ctx2 });
+    const settings = JSON.parse(plan.files.find((f) => f.path === ".claude/settings.json")?.content as string);
+    expect(settings.hooks.SessionStart).toEqual([{ hooks: [{ type: "command", command: "harness doctor" }] }]);
+    expect(settings.hooks.PostToolUse[0].matcher).toBe("Edit|Write");
+    expect(settings.hooks.PostToolUse[0].hooks[0].command).toContain("harness check --fast");
+    expect(settings.hooks.TaskCompleted[0].hooks[0].command).toContain("harness check --diff");
+    expect(settings.hooks.TaskCompleted[0].hooks[0].command).toBe(settings.hooks.Stop[0].hooks[0].command);
+    expect(settings.hooks.Stop[0].hooks[0].command).toContain("exit 2");
+    expect(settings.permissions.deny).toEqual([...CLAUDE_DENY_BASELINE, "Bash(curl *)"]);
+    rmProject({ dir });
+  });
+
+  test("verification absent or hooks: false → no PostToolUse/TaskCompleted/Stop/permissions (D8/D9 opt-in)", () => {
+    const noVerification = claudeSettingsFragment();
+    expect(noVerification.hooks).toEqual({ SessionStart: [{ hooks: [{ type: "command", command: "harness doctor" }] }] });
+    expect(noVerification.permissions).toBeUndefined();
+
+    const hooksFalse = claudeSettingsFragment({ verification: { checks: [], hooks: false } });
+    expect(hooksFalse).toEqual(noVerification);
   });
 });

@@ -10,7 +10,7 @@ import { parseNamingRules } from "../lib/namingRules.ts";
 import type { Reporter } from "../lib/output.ts";
 import { AGENT_DIR, P } from "../lib/paths.ts";
 import { loadSyncManifest, saveSyncManifest, type SyncEntry } from "../lib/syncManifest.ts";
-import { claudeAdapter, CLAUDE_MD, CLAUDE_SETTINGS_FRAGMENT, commandShim } from "../platforms/claude.ts";
+import { claudeAdapter, CLAUDE_MD, claudeSettingsFragment, commandShim } from "../platforms/claude.ts";
 import { OMP_CONFIG_FILE, OMP_DISABLED_PROVIDERS, ompAdapter, ompConfigFile, promptShim } from "../platforms/omp.ts";
 import type { ContextRule, PlatformAdapter, PlatformId, ProjectContext, SkillInfo } from "../platforms/types.ts";
 
@@ -215,7 +215,7 @@ export function loadProjectContext(props: { root: string }): {
  * "harness doctor". Everything else is preserved.
  *
  * @param props.existingText - Current file text, or null when the file does not exist.
- * @param props.fragment - The managed fragment (CLAUDE_SETTINGS_FRAGMENT shape).
+ * @param props.fragment - The managed fragment (claudeSettingsFragment() shape).
  * @returns merged: full new file text, or null when no write is needed; conflict: set instead
  *   when existing is not parseable JSON — caller reports, never writes.
  */
@@ -428,7 +428,7 @@ export function planSync(props: { root: string }): SyncPlan {
       const result =
         f.path === ".omp/config.yml"
           ? mergeManagedOmpConfig({ existingText: diskText, advisor: ctx.manifest.models.advisor, tiers: ctx.manifest.models.tiers })
-          : mergeManagedJson({ existingText: diskText, fragment: CLAUDE_SETTINGS_FRAGMENT });
+          : mergeManagedJson({ existingText: diskText, fragment: claudeSettingsFragment({ verification: ctx.manifest.verification }) });
       if (result.conflict !== undefined) {
         changes.push({ op: "conflict", path: f.path, message: result.conflict });
         if (prevEntry !== undefined) nextEntries.push(prevEntry);

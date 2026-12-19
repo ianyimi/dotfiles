@@ -1,9 +1,10 @@
 ---
 name: commit
 description: Generate commit messages from the full set of outstanding changes and update
-  project documents at the end of a work session. Reviews every uncommitted change — not just
-  the current session's — clusters them into commits, reconstructs log entries for sessions
-  that never logged, and renames all affected sessions. Runnable from any agent session.
+  project documents at the end of a work session. Reviews every uncommitted change — not
+  just the current session's — auto-syncs the implemented spec when one matches the dirty
+  paths, clusters the changes into commits, reconstructs log entries for sessions that
+  never logged, and renames all affected sessions. Runnable from any agent session.
   Triggers on "commit", "/commit", "generate commit message", "wrap up this session". Honors
   manifest.json#workflow.commit_mode — "message-only" presents messages for lazygit;
   "agent-commits" stages and commits after confirmation.
@@ -38,7 +39,14 @@ the slice you personally touched and leave the rest dirty.
 
 1. **Read the mode.** `workflow.commit_mode` in `.agent/manifest.json`: `"message-only"`
    (default) or `"agent-commits"`.
-2. **Cluster the working tree into commits.** Group every changed and untracked path into
+2. **Sync the implemented spec first (automatic).** An `in-progress` spec (`harness spec
+   list` / `harness state`) whose `touches` globs or `.implement-state.json` match the
+   dirty paths → run the sync-spec skill NOW, autonomously: the match IS the
+   identification (skip its confirm step); its spec/standards edits join the working tree
+   and its report folds into the final summary. No match → continue as normal. Several
+   plausible matches → sync each against its own paths when the split is clean, else skip
+   and add "consider running sync-spec for <slugs>" to the final summary. Never ask.
+3. **Cluster the working tree into commits.** Group every changed and untracked path into
    the smallest set of coherent commits. One cluster = one concern that a reviewer would
    want to read, revert, or bisect on its own. Signals: the driving spec or work package,
    the type from `references/commit-format.md` (never mix `fix` with `build` when they are
@@ -46,11 +54,11 @@ the slice you personally touched and leave the rest dirty.
    `references/commit-format.md` says so — but never split a change from the callers it
    breaks. Record the file list per cluster; the lists MUST be disjoint and MUST cover
    every path in `git status`.
-3. **Attribute each cluster to a session.** For each cluster ask which work block produced
+4. **Attribute each cluster to a session.** For each cluster ask which work block produced
    it. Evidence, in order: your own conversation; today's log entries; file mtimes;
    `git log -S "<distinctive string>"` for when a line was introduced; any spec written or
    ticked alongside it. A cluster you did not produce still belongs to this run.
-4. **Ensure a log entry per cluster.** Run `harness log session-end` — it creates today's
+5. **Ensure a log entry per cluster.** Run `harness log session-end` — it creates today's
    entry if missing and prints four questions. Answer them YOURSELF from the diff and
    context; never ask the developer. Then:
    - One entry per cluster. `harness log append` creates additional entries; it takes no
@@ -63,9 +71,6 @@ the slice you personally touched and leave the rest dirty.
    - Only sections you truly cannot reconstruct get a one-line `(not captured this
      session)`. Append into today's file only — never rewrite an earlier day's entry body.
    - Load `references/session-log-format.md` for the entry format.
-5. **High-care projects:** if `workflow.default_tier` is "high-care" and code changed since
-   the last sync-spec run, add a "consider running sync-spec" line to the final summary. Do
-   not pause to ask — continue immediately.
 6. **Generate + format one message per cluster.** Run `harness log commit-msg`. It writes
    the raw `.commit.md` (machine source for `git commit -F`) and the day's ledger
    `.agent/docs/commits/MM-DD-YYYY.md`. **It reads only the LAST log entry and emits one

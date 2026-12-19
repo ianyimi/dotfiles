@@ -23,9 +23,13 @@ harness_model_role: smol
 3. Relay the command's output. When a `set` auto-ran `harness sync` (bridge-affecting keys:
    `models.advisor`, `models.tiers.*`), say what the sync changed — e.g. the advisor model in
    `.omp/config.yml`. Remind the user that OMP picks up config changes on its next session.
+   A model tier changed (`models.tiers.*`)? Suggest a prompt audit: a light pass over the
+   skills tuned for the old model (drop dead emphasis chains the new model doesn't need —
+   never a behavior change) — the harness-cherry-pick/harness-radar prompt-audit protocol.
 
 ## Keys (from `harness config`)
 
 `models.subagent_selection` (dynamic | uniform) · `models.advisor` (true | false) ·
 `models.tiers.frontier|standard|cheap` (model ids) · `workflow.commit_mode`
-(message-only | agent-commits) · `workflow.importance` (high | medium | low)
+(message-only | agent-commits) · `workflow.importance` (high | medium | low) ·
+`workflow.review` (auto | ask | off — final-phase review loop after `harness implement`)

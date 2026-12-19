@@ -11,8 +11,8 @@ harness_model_role: slow
 # Harness Cherry-Pick
 
 Review an external harness/skills repository and merge the genuinely valuable techniques
-into this upstream harness, preserving the core workflow (dev-spec → implement → polish →
-sync-spec → commit, CLI-backed state, knowledge graph) exactly as it is.
+into this upstream harness, preserving the core workflow (dev-spec → implement (review
+loop) → sync-spec → commit, CLI-backed state, knowledge graph) exactly as it is.
 
 **The two layers — every adoption lands in BOTH:**
 - `harness/src/templates/skills/` — the REAL upstream `harness fetch` ships to projects.

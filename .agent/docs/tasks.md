@@ -8,3 +8,4 @@
 - Pull mattpocock/skills Tier 1 techniques into harness skills
 - Bare worktree central harness + spec probes
 - Move ~/Documents/Projects to ~/Developer
+- Review loop + verification tooling (radar R-1..R-11, R-13)

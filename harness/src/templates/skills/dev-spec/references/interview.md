@@ -43,8 +43,9 @@ A phase is done when its frontier is empty — nothing left silently assumed.
 ## Phase 3 — Constraints + Scope
 
 - Hard requirements: performance, compatibility, platform, security?
-- What is explicitly OUT of scope (name the adjacent features that could creep in)?
 - How does the developer verify done (commands, visible behavior)?
+- Edge cases: what is the most plausible WRONG implementation of this, and what would
+  catch it? One answer per edge case — it becomes that case's `Done when:` in spec.md.
 - Tier check: high-care (developer implements — spec is guided stubs) or low-care
   (agent implements — spec is full code)? Confirm against manifest workflow.default_tier.
 

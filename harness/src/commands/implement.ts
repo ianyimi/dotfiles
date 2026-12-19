@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { EXIT, HarnessError } from "../lib/errors.ts";
@@ -178,6 +179,33 @@ export function implementNext(props: { root: string; slug: string; from?: string
   return EXIT.OK;
 }
 
+/** Backtick-quoted path-like spans referenced across a group's step text — the best proxy
+ * for "files this group touched" available without tracking real edits (D10's `--prove`). */
+function groupTouchedPaths(group: TaskGroup): string[] {
+  const paths = new Set<string>();
+  const backtick = /`([^`]+)`/g;
+  for (const step of group.steps) {
+    for (const m of step.text.matchAll(backtick)) {
+      const span = m[1] as string;
+      if (span.includes("/") || /\.[A-Za-z0-9]+$/.test(span)) paths.add(span);
+    }
+  }
+  return [...paths];
+}
+
+/** D10's test-path heuristic: `*.test.*`, `*.spec.*`, `__tests__/`, `tests/`. */
+const TEST_PATH_RE = /(\.test\.|\.spec\.|(^|\/)__tests__\/|(^|\/)tests\/)/;
+
+/** Extracts `.stderr` text from a failed `execFileSync` call without an unchecked cast —
+ * Node's spawn errors attach `stderr` dynamically, outside the declared Error shape. */
+function gitErrorDetail(e: unknown): string | undefined {
+  if (typeof e !== "object" || e === null || !("stderr" in e)) return undefined;
+  const stderr = e.stderr;
+  if (stderr instanceof Buffer) return stderr.toString().trim();
+  if (typeof stderr === "string") return stderr.trim();
+  return undefined;
+}
+
 /**
  * Runs the group's Verify command and records the result in .implement-state.json. The
  * `verify` field is parsed with {@link parseVerifyCommand}: backtick-quoted shell commands are
@@ -190,21 +218,107 @@ export function implementNext(props: { root: string; slug: string; from?: string
  * @param props.slug - Spec slug.
  * @param props.groupId - Group id, e.g. "T1".
  * @param props.confirmed - Required for `Verify: manual` groups and for prose-only Verify text.
+ * @param props.prove - D10: stash the group's non-test paths, require the verify to go red,
+ *   restore, and record the red/stayed-green verdict — replaces the normal verify run.
  * @param props.now - Injected ISO timestamp (tests); defaults to the current time.
  * @param props.stdout - Line sink.
- * @returns EXIT.OK on pass/confirmed manual; EXIT.FINDINGS on fail or unconfirmed manual.
+ * @returns EXIT.OK on pass/confirmed manual/prove red; EXIT.FINDINGS on fail, unconfirmed
+ *   manual, or prove stayed-green.
+ * @throws {HarnessError} "prove-refused" when `--prove` can't run (manual/prose-only verify,
+ *   or no non-test implementation paths to stash); "prove-stash-pop-failed" (EXIT.FAILURE)
+ *   when restoring the stash conflicts — a hard error with recovery instructions.
  */
 export function implementVerify(props: {
   root: string;
   slug: string;
   groupId: string;
   confirmed?: boolean;
+  prove?: boolean;
   now?: string;
   stdout: (s: string) => void;
 }): number {
   const loaded = loadSpec({ root: props.root, slug: props.slug });
   const group = findGroup(loaded, props.groupId);
   const now = props.now ?? new Date().toISOString();
+
+  if (props.prove === true) {
+    if (group.verify === "manual") {
+      throw new HarnessError("prove-refused", `${group.id} verify is "manual" — --prove needs a real shell command to re-run`);
+    }
+    const parsedProve = parseVerifyCommand({ verify: group.verify });
+    if (parsedProve.commands.length === 0) {
+      throw new HarnessError("prove-refused", `${group.id} verify has no extractable shell command (prose-only) — --prove needs a real command to re-run`);
+    }
+    const nonTestPaths = groupTouchedPaths(group).filter((p) => !TEST_PATH_RE.test(p) && existsSync(join(props.root, p)));
+    if (nonTestPaths.length === 0) {
+      throw new HarnessError("prove-refused", `${group.id} has no non-test implementation paths recorded in its steps — nothing to stash for --prove`);
+    }
+
+    try {
+      execFileSync("git", ["stash", "push", "--quiet", "--include-untracked", "--", ...nonTestPaths], { cwd: props.root, stdio: ["ignore", "pipe", "pipe"] });
+    } catch (e) {
+      const detail = gitErrorDetail(e);
+      throw new HarnessError(
+        "prove-refused",
+        `${group.id}: could not stash ${nonTestPaths.join(", ")} for --prove (${detail !== undefined && detail !== "" ? detail : "no local changes to stash"})`,
+      );
+    }
+
+    const proveCwd = parsedProve.cwd !== null ? join(props.root, parsedProve.cwd) : props.root;
+    const proveProc = Bun.spawnSync({
+      cmd: ["sh", "-c", parsedProve.commands.join(" && ")],
+      cwd: proveCwd,
+      stdout: "pipe",
+      stderr: "pipe",
+      timeout: VERIFY_TIMEOUT_MS,
+      env: { ...process.env, PATH: `${dirname(process.execPath)}:${process.env["PATH"] ?? ""}` },
+    });
+    const stashedPass = (proveProc.exitCode ?? -1) === 0;
+
+    try {
+      execFileSync("git", ["stash", "pop", "--quiet"], { cwd: props.root, stdio: ["ignore", "pipe", "pipe"] });
+    } catch (e) {
+      const detail = gitErrorDetail(e);
+      const prevOnPopFail = loaded.state.groups[group.id];
+      loaded.state.groups[group.id] = {
+        attempts: prevOnPopFail?.attempts ?? 0,
+        last_result: "fail",
+        last_exit_code: prevOnPopFail?.last_exit_code ?? null,
+        last_output_tail: prevOnPopFail?.last_output_tail ?? [],
+        ...(prevOnPopFail?.forced !== undefined ? { forced: prevOnPopFail.forced } : {}),
+      };
+      loaded.state.updated = now;
+      saveImplementState({ specDir: loaded.specDir, state: loaded.state });
+      throw new HarnessError(
+        "prove-stash-pop-failed",
+        `${group.id}: git stash pop conflicted while restoring after --prove (${detail !== undefined && detail !== "" ? detail : "unknown error"}). ` +
+          "Recovery: resolve the conflict markers in the working tree, `git add` the resolved paths, then `git stash drop` — the stash is still on the stack until you drop it.",
+        { exitCode: EXIT.FAILURE },
+      );
+    }
+
+    const proveResult: "red" | "stayed-green" = stashedPass ? "stayed-green" : "red";
+    const prevOnProve = loaded.state.groups[group.id];
+    loaded.state.groups[group.id] = {
+      attempts: prevOnProve?.attempts ?? 0,
+      last_result: prevOnProve?.last_result ?? null,
+      last_exit_code: prevOnProve?.last_exit_code ?? null,
+      last_output_tail: prevOnProve?.last_output_tail ?? [],
+      ...(prevOnProve?.forced !== undefined ? { forced: prevOnProve.forced } : {}),
+      prove: proveResult,
+    };
+    loaded.state.updated = now;
+    saveImplementState({ specDir: loaded.specDir, state: loaded.state });
+
+    if (stashedPass) {
+      props.stdout(
+        `${group.id} --prove: FINDING — verify still passed with ${nonTestPaths.join(", ")} stashed away; the tests don't exercise the implementation (stayed-green).`,
+      );
+      return EXIT.FINDINGS;
+    }
+    props.stdout(`${group.id} --prove: red — verify failed without ${nonTestPaths.join(", ")}, as expected; the tests do exercise the implementation.`);
+    return EXIT.OK;
+  }
 
   const recordManualPass = (): number => {
     const prev = loaded.state.groups[group.id];

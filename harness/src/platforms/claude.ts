@@ -1,11 +1,52 @@
+import type { HarnessManifest } from "../lib/manifest.ts";
 import type { BridgePlan, PlatformAdapter, ProjectContext } from "./types.ts";
 
-/** The managed settings fragment sync merges into .claude/settings.json (D10 merge path). */
-export const CLAUDE_SETTINGS_FRAGMENT: Record<string, unknown> = {
-  hooks: {
+/** D9 deny baseline (reversibility rationale, Hallie 5:32): read of secrets, irreversible
+ * git commands. Claude Code's own `Tool(pattern)` permission-rule syntax. */
+export const CLAUDE_DENY_BASELINE = [
+  "Read(.env*)",
+  "Read(~/.ssh/**)",
+  "Bash(git reset --hard*)",
+  "Bash(git push --force*)",
+  "Bash(git clean -f*)",
+];
+
+/** PostToolUse(Edit|Write) feedback hook (D8): feeds the touched file to `harness check
+ * --fast`; always exits 0 — this is feedback, never a block. */
+const CHECK_FAST_HOOK_COMMAND =
+  'sh -c \'f=$(cat | jq -r ".tool_input.file_path // empty"); if [ -n "$f" ]; then harness check --fast --files "$f"; fi; exit 0\'';
+
+/** TaskCompleted/Stop blocking hook (D8): translates a failing `harness check --diff`
+ * into Claude Code's blocking exit 2 (exit 1 does not block); exits 0 when no checks ran. */
+const CHECK_DIFF_BLOCKING_COMMAND =
+  'sh -c \'out=$(harness check --diff 2>&1); code=$?; if [ "$code" -ne 0 ]; then printf "%s\\n" "$out" | tail -n 20 >&2; exit 2; fi; exit 0\'';
+
+/**
+ * Builds the managed settings fragment sync merges into .claude/settings.json (D10 merge
+ * path): the always-on SessionStart doctor hook, plus — opt-in via `verification.hooks`
+ * (D8/D9) — PostToolUse feedback, TaskCompleted/Stop check gates, and the deny baseline +
+ * project additions.
+ *
+ * @param props.verification - `manifest.json#verification`, or undefined pre-init.
+ * @returns The settings fragment object (stringified by the caller).
+ */
+export function claudeSettingsFragment(props?: { verification?: HarnessManifest["verification"] }): Record<string, unknown> {
+  const hooks: Record<string, unknown> = {
     SessionStart: [{ hooks: [{ type: "command", command: "harness doctor" }] }],
-  },
-};
+  };
+  const fragment: Record<string, unknown> = { hooks };
+  if (props?.verification?.hooks === true) {
+    hooks["PostToolUse"] = [{ matcher: "Edit|Write", hooks: [{ type: "command", command: CHECK_FAST_HOOK_COMMAND }] }];
+    hooks["TaskCompleted"] = [{ hooks: [{ type: "command", command: CHECK_DIFF_BLOCKING_COMMAND }] }];
+    hooks["Stop"] = [{ hooks: [{ type: "command", command: CHECK_DIFF_BLOCKING_COMMAND }] }];
+    fragment["permissions"] = { deny: [...CLAUDE_DENY_BASELINE, ...(props.verification?.deny ?? [])] };
+  }
+  return fragment;
+}
+
+/** Static default for the pre-init bootstrap (sync.ts): no manifest exists yet, so no
+ * verification-gated hooks/deny. */
+export const CLAUDE_SETTINGS_FRAGMENT: Record<string, unknown> = claudeSettingsFragment();
 
 /** Proposal §17 routing directive, verbatim, plus the Claude-specific context note.
  * Exported for the install bootstrap. */
@@ -19,7 +60,7 @@ At the start of every message, classify the intent:
   - "implement / build this / run the spec" → load implement/SKILL.md
   - "commit / generate commit message / end of session" → load commit/SKILL.md
   - "sync spec / update the spec / extract patterns" → load sync-spec/SKILL.md
-  - "polish / review the code / check for completeness" → load polish/SKILL.md
+  - "review / polish / check the code" → load review/SKILL.md
   - "research / learn about / how does X work" → load research/SKILL.md or learn/SKILL.md
   - General project question → read state.md, answer from harness context
 
@@ -54,7 +95,10 @@ export const claudeAdapter: PlatformAdapter = {
   plan(props: { ctx: ProjectContext }): BridgePlan {
     const files: BridgePlan["files"] = [
       { path: ".claude/CLAUDE.md", content: CLAUDE_MD },
-      { path: ".claude/settings.json", content: `${JSON.stringify(CLAUDE_SETTINGS_FRAGMENT, null, 2)}\n` },
+      {
+        path: ".claude/settings.json",
+        content: `${JSON.stringify(claudeSettingsFragment({ verification: props.ctx.manifest.verification }), null, 2)}\n`,
+      },
     ];
     for (const skill of [...props.ctx.skills].sort((a, b) => (a.name < b.name ? -1 : 1))) {
       const description = skill.frontmatter["description"];

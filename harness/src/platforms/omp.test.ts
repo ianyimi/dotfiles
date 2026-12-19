@@ -146,6 +146,26 @@ describe("ompAdapter.plan", () => {
     expect(rules?.content).toContain("interruptMode: prose-only");
   });
 
+  test("verification.hooks: true gains tool_call deny + tool_result edit feedback (D8/D9)", () => {
+    const ctx2 = {
+      ...ctx,
+      manifest: { ...ctx.manifest, verification: { checks: [], hooks: true, deny: ["Bash(curl *)"] } },
+    };
+    const hook = ompAdapter.plan({ ctx: ctx2 }).files.find((f) => f.path === ".omp/hooks/session-doctor.ts")?.content as string;
+    expect(hook).toContain('const DENY_RULES: string[] = ["Read(.env*)","Read(~/.ssh/**)","Bash(git reset --hard*)","Bash(git push --force*)","Bash(git clean -f*)","Bash(curl *)"];');
+    expect(hook).toContain('pi.on("tool_call", (event, ctx) => {');
+    expect(hook).toContain('pi.on("tool_result", async (event, ctx) => {');
+    expect(hook).toContain("harness check --fast");
+    expect(hook).toContain("ctx.additionalContext(");
+    expect(hook).toContain("ctx.deny(");
+  });
+
+  test("verification absent or hooks: false → the plain session_start-only hook (unchanged)", () => {
+    const ctx2 = { ...ctx, manifest: { ...ctx.manifest, verification: { checks: [], hooks: false } } };
+    const hook = ompAdapter.plan({ ctx: ctx2 }).files.find((f) => f.path === ".omp/hooks/session-doctor.ts")?.content;
+    expect(hook).toBe(HOOK_GOLDEN);
+  });
+
   test("commit_bridges suppresses gitignore line", () => {
     const ctx2 = { ...ctx, manifest: { ...ctx.manifest, platforms: { ...ctx.manifest.platforms, commit_bridges: true } } };
     expect(ompAdapter.plan({ ctx: ctx2 }).gitignoreLines).toEqual([]);

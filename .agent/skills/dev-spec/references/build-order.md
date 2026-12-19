@@ -16,4 +16,6 @@ Order task groups so the developer can build, run, and test after EVERY step.
 6. **Dependencies before dependents.** Utilities before orchestration; leaves before roots.
 
 Self-check before presenting: for each step ask "can the developer run build + test right
-now and see progress?" If any answer is no, split or reorder.
+now and see progress?" If any answer is no, split or reorder. Also: is each step's
+`Verify:` discriminating, per `references/spec-format.md`'s `Done when:` wording — would
+it actually fail on the most plausible wrong implementation, not just on a crash?

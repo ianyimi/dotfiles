@@ -19,6 +19,13 @@
 Verify commands are killed after 300s and recorded as failures. If the command is genuinely
 long-running, tell the developer; they may split the group or mark it `Verify: manual`.
 
+## `verify <Tn> --prove`
+Proves a verify actually discriminates: stashes the group's non-test hunks, re-runs the
+verify (it MUST fail — a pass means the test doesn't cover the change), restores the
+stash, then reports. Refused when there are no non-test paths to stash or the verify is
+`manual`/prose-only. A `stash pop` conflict is a hard error with recovery instructions —
+never silently drop the stash.
+
 ## `Verify: manual`
 Present the group's steps and what "verified" means for them. After the developer confirms,
 run `verify <Tn> --confirmed` — never before.

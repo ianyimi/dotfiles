@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "slug": "2026-12-14-review-loop-and-verification",
+  "updated": "2026-12-15T02:07:11.478Z",
+  "groups": {
+    "T1": {
+      "attempts": 1,
+      "last_result": "pass",
+      "last_exit_code": 0,
+      "last_output_tail": [
+        "bun test v1.3.14 (0d9b296a)",
+        " 31 pass",
+        " 0 fail",
+        " 70 expect() calls",
+        "Ran 31 tests across 2 files. [302.00ms]"
+      ]
+    },
+    "T2": {
+      "attempts": 1,
+      "last_result": "pass",
+      "last_exit_code": 0,
+      "last_output_tail": [
+        "bun test v1.3.14 (0d9b296a)",
+        " 34 pass",
+        " 0 fail",
+        " 73 expect() calls",
+        "Ran 34 tests across 3 files. [375.00ms]"
+      ]
+    },
+    "T3": {
+      "attempts": 1,
+      "last_result": "pass",
+      "last_exit_code": 0,
+      "last_output_tail": [
+        "bun test v1.3.14 (0d9b296a)",
+        " 17 pass",
+        " 0 fail",
+        " 74 expect() calls",
+        "Ran 17 tests across 1 file. [570.00ms]"
+      ]
+    },
+    "T4": {
+      "attempts": 1,
+      "last_result": "pass",
+      "last_exit_code": 0,
+      "last_output_tail": [
+        "bun test v1.3.14 (0d9b296a)",
+        " 12 pass",
+        " 0 fail",
+        " 52 expect() calls",
+        "Ran 12 tests across 2 files. [52.00ms]"
+      ]
+    },
+    "T5": {
+      "attempts": 1,
+      "last_result": "pass",
+      "last_exit_code": 0,
+      "last_output_tail": [
+        "bun test v1.3.14 (0d9b296a)",
+        " 40 pass",
+        " 0 fail",
+        " 97 expect() calls",
+        "Ran 40 tests across 1 file. [17.00ms]"
+      ]
+    },
+    "T6": {
+      "attempts": 1,
+      "last_result": "pass",
+      "last_exit_code": 0,
+      "last_output_tail": []
+    },
+    "T7": {
+      "attempts": 1,
+      "last_result": "pass",
+      "last_exit_code": 0,
+      "last_output_tail": []
+    },
+    "T8": {
+      "attempts": 1,
+      "last_result": "pass",
+      "last_exit_code": 0,
+      "last_output_tail": []
+    },
+    "T9": {
+      "attempts": 1,
+      "last_result": "pass",
+      "last_exit_code": 0,
+      "last_output_tail": [
+        "bun test v1.3.14 (0d9b296a)",
+        "✅ OK     preferences-over-budget",
+        "✅ OK     anti-patterns-over-budget",
+        "✅ OK     skill-over-budget",
+        "✅ OK     agents-md-directives-over-budget",
+        "✅ OK     open-specs-stale",
+        "✅ OK     decisions-inconsistent",
+        "ℹ️  INFO   directory-structure.md generated at 1f2cfe0, tree changed since",
+        "          → harness struct",
+        "✅ OK     index-stale",
+        "✅ OK     shims-stale",
+        "✅ OK     context-rules-stale",
+        "✅ OK     stale-dependencies",
+        "✅ OK     context-coverage",
+        " 386 pass",
+        " 0 fail",
+        " 1150 expect() calls",
+        "Ran 386 tests across 51 files. [7.11s]"
+      ]
+    }
+  }
+}

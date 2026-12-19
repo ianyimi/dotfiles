@@ -43,14 +43,14 @@ Data: `{ "dependencies": [{ "package": "<npm name>", "version": "<pin>", "repo":
 
 ## Phase 7 — Workflow + Modules + Manifest
 
-Ask: developer implements all code (high-care) or agent implements (low-care)? High-importance
-(enables polish)? Commit mode? Propose modules by project type. This phase assembles and writes
-manifest.json.
+Ask: developer implements all code (high-care) or agent implements (low-care)? Importance
+level? Review mode (`auto`/`ask`/`off`, default `ask`)? Commit mode? Propose modules by
+project type. This phase assembles and writes manifest.json.
 Data:
 ```json
 {
   "platforms": { "active": ["omp", "claude"] },
-  "workflow": { "default_tier": "high-care", "importance": "medium", "developer_implements": true, "post_implement_polish": false, "commit_mode": "message-only" },
+  "workflow": { "default_tier": "high-care", "importance": "medium", "developer_implements": true, "review": "ask", "commit_mode": "message-only" },
   "modules": { "specs": true, "tasks": true, "session_log": true, "roadmap": false, "design": false, "decisions": true, "research": true, "env_manifest": true, "naming_conventions": true }
 }
 ```

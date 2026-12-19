@@ -26,15 +26,18 @@ harness_model_role: default
       claims are binding design, and listed bugs are known terrain, not new discoveries.
    b. Explore the current codebase state, especially files written by prior groups.
    c. Implement every step in order, following the spec exactly. All names must follow
-      naming-conventions.md. Never deviate from the spec without asking.
+      naming-conventions.md. Change only what the step requires — every hunk must trace
+      to a spec step or edge case (R-8). Never deviate from the spec without asking.
    d. Steps tagged `[dev]` are the developer's: never write them — stop, say exactly what to
       implement, and wait for confirmation before continuing.
    e. Run `harness implement <slug> verify <Tn>`. On failure load
       `references/verification.md` and follow the retry protocol.
    f. On pass: `harness implement <slug> done <Tn>`, then continue to the next group.
-3. All groups done: if `manifest.json#workflow.post_implement_polish` is true and importance is
-   "high", suggest running the polish skill. Run `harness tasks move "<spec slug>" --to done`
-   (modules.tasks; noop-safe). Then hand off to the commit skill.
+3. All groups done: if `manifest.json#workflow.review` is not `off`, load
+   `references/review-loop.md` and run the loop (`auto`: unattended end to end; `ask`:
+   present round-1 findings to the developer before fixing anything). Then run
+   `harness tasks move "<spec slug>" --to done` (modules.tasks; noop-safe) and hand off
+   to the commit skill.
 
 ## Platform note
 Claude Code / pi: task groups run serially. Between groups, re-run `status` and read the fresh

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated_at_sha": "1f2cfe0bcd5ea8a134d1988067a81deba6e09b97",
+  "generated_at_sha": "7024ee248bc03a110f7607b9a217373c1b5a5775",
   "entries": [
     {
       "path": ".agent/context-rules.yaml",
@@ -11,19 +11,13 @@
     {
       "path": ".claude/CLAUDE.md",
       "kind": "generated",
-      "target_or_hash": "33eb6e909502563f52ad5f03ff78bfed316f83931d4d59ebd6677f556475fa33",
+      "target_or_hash": "0f416eb645b73d4fc3e5315550c32cf451dfd54dc24de73c982dc139a6f83abb",
       "platform": "claude"
     },
     {
       "path": ".claude/commands/commit.md",
       "kind": "generated",
-      "target_or_hash": "b0ea9a09d3c9c0d1683832a26a0a07885c521ec503311dc60f7994ddf706b24e",
-      "platform": "claude"
-    },
-    {
-      "path": ".claude/commands/critique.md",
-      "kind": "generated",
-      "target_or_hash": "5ed4d4b310fcd912cd373c75bab2af8579892ba697f16ecef2995b5b90c82d84",
+      "target_or_hash": "85280847b2c35a330ca230ef8e19f3ef4b36ec3eb04bc5864016266042f203cc",
       "platform": "claude"
     },
     {
@@ -93,12 +87,6 @@
       "platform": "claude"
     },
     {
-      "path": ".claude/commands/polish.md",
-      "kind": "generated",
-      "target_or_hash": "d80fc327460ba800840f2660ba71f78bc913c96a7af87537120b081f6ecea8b5",
-      "platform": "claude"
-    },
-    {
       "path": ".claude/commands/research.md",
       "kind": "generated",
       "target_or_hash": "0c3db0936ab6101da39e16fbcb46ddae1ffda833ba97127dcdba83b5837471d8",
@@ -111,6 +99,12 @@
       "platform": "claude"
     },
     {
+      "path": ".claude/commands/review.md",
+      "kind": "generated",
+      "target_or_hash": "dbe64384c69d967cd674d4e991275b0eb4dff03b180e5e03ce8e44f2dfd09052",
+      "platform": "claude"
+    },
+    {
       "path": ".claude/commands/summary-prompt.md",
       "kind": "generated",
       "target_or_hash": "b8fd812eb917ad6c9fca6eb078786db97f23ac21054306e5956c6660d6d55c64",
@@ -119,7 +113,7 @@
     {
       "path": ".claude/commands/sync-spec.md",
       "kind": "generated",
-      "target_or_hash": "fa777558d715008acc45c505ffc6ef35ef219b12902128bd94f1210c049ac0bb",
+      "target_or_hash": "9afb734b43f754658991eb3b3831710e0456e1573eac6b432d17370df550fd41",
       "platform": "claude"
     },
     {
@@ -161,7 +155,7 @@
     {
       "path": ".omp/agents/commit.md",
       "kind": "generated",
-      "target_or_hash": "905a6fc7d5cbc6ad2b409b0029b2aa1acdd8785b1751ead6f517fdbe4d5c7faa",
+      "target_or_hash": "295c043d8a9d8976869344f88dae2ae339bcb1ffc089f34f621e97123d19ab54",
       "platform": "omp"
     },
     {
@@ -207,15 +201,15 @@
       "platform": "omp"
     },
     {
-      "path": ".omp/agents/polish.md",
-      "kind": "generated",
-      "target_or_hash": "123abae1bdfc76c9b29f3694e19ac969ce1dc25475ca85c0dd806eaf84f65a58",
-      "platform": "omp"
-    },
-    {
       "path": ".omp/agents/resume-session.md",
       "kind": "generated",
       "target_or_hash": "6269c5480b6323755696c871cf1fa58c45486c05397c1e6e988ed4e6c8044558",
+      "platform": "omp"
+    },
+    {
+      "path": ".omp/agents/review.md",
+      "kind": "generated",
+      "target_or_hash": "952470458981ceec922bd8565360ac3190344b86c00e9aeb53921728613a3fdb",
       "platform": "omp"
     },
     {
@@ -227,7 +221,7 @@
     {
       "path": ".omp/agents/sync-spec.md",
       "kind": "generated",
-      "target_or_hash": "36470c0ca8a88f6f97882e184c4a51d0b8edb6677e0e0f3ec449f4ec5987ffd9",
+      "target_or_hash": "fc0287b0ddb44ad7494f2b0d68ed97611ff4e8f42f6d427dd6c65af174324bbb",
       "platform": "omp"
     },
     {
@@ -389,13 +383,7 @@
     {
       "path": ".omp/prompts/commit.md",
       "kind": "generated",
-      "target_or_hash": "3d6e80836c6f43c09d079d52064f2126bdcac261607b7f74126dd0c7afa62025",
-      "platform": "omp"
-    },
-    {
-      "path": ".omp/prompts/critique.md",
-      "kind": "generated",
-      "target_or_hash": "053d88c3cabcb8b6a3c925109e0d8482f859f5e7e252b8e8e98d51ef2bb1abcc",
+      "target_or_hash": "c1386571e824d2aea991a300ee1813c6e4e0434eb4dfde190048f2c909898898",
       "platform": "omp"
     },
     {
@@ -459,12 +447,6 @@
       "platform": "omp"
     },
     {
-      "path": ".omp/prompts/polish.md",
-      "kind": "generated",
-      "target_or_hash": "af86ece79e8703f71f7785c504ecc907903b0b021e257e6bbb719a14657a0c39",
-      "platform": "omp"
-    },
-    {
       "path": ".omp/prompts/research.md",
       "kind": "generated",
       "target_or_hash": "cd05c3f06e0e54e9b475d0ce8c72a1748229ae6b17508b8d9297f91fec765551",
@@ -477,6 +459,12 @@
       "platform": "omp"
     },
     {
+      "path": ".omp/prompts/review.md",
+      "kind": "generated",
+      "target_or_hash": "300dbb62faabd0f3cd20700d9e3fcccadf45df2c1be66385863f00e8cab267be",
+      "platform": "omp"
+    },
+    {
       "path": ".omp/prompts/summary-prompt.md",
       "kind": "generated",
       "target_or_hash": "5fac8c623c6c9186dd8450b8bf4261f9c0eb8f5108f50bfa0b8d63f29492b037",
@@ -485,7 +473,7 @@
     {
       "path": ".omp/prompts/sync-spec.md",
       "kind": "generated",
-      "target_or_hash": "ef9ccc5a2921b3a4a753fc54d563bc1b280b938ae8181526ee046b6c656d2662",
+      "target_or_hash": "6e2eac20652033f3e7b0a32acb8e05f63b40eec1b7e7eae4662d99eae3219704",
       "platform": "omp"
     },
     {

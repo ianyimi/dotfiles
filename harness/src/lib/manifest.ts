@@ -24,7 +24,11 @@ export interface HarnessManifest {
     default_tier: "high-care" | "low-care";
     importance: "high" | "medium" | "low";
     developer_implements: boolean;
-    post_implement_polish: boolean;
+    /** Legacy manifest input predating `review` (D5); migrated on load, then unused. */
+    post_implement_polish?: boolean;
+    /** "auto": unattended review loop; "ask": present round-1 findings before fixing;
+     *  "off": explicit opt-out (D5). Missing input defaults to "ask". */
+    review: "auto" | "ask" | "off";
     commit_mode: "message-only" | "agent-commits";
     agent_can_edit?: string[];
     agent_needs_approval?: string[];
@@ -66,12 +70,32 @@ export interface HarnessManifest {
     type: "standard" | "bare-git-worktrees";
     worktrees?: Record<string, { path: string; branch: string; readonly?: boolean }>;
   };
+  /** Deterministic check ladder shared by `harness check`, the review packet, and
+   *  generated hooks (D7). Absent → `harness check` exits 0 with a notice; sync emits
+   *  no gate hooks. */
+  verification?: {
+    checks: VerificationCheck[];
+    /** Sync generates the PostToolUse/Stop/TaskCompleted hooks + deny baseline (D8/D9). */
+    hooks?: boolean;
+    /** Project-specific deny additions on top of the D9 baseline. */
+    deny?: string[];
+  };
 }
 
 export interface DependencyPin {
   package: string;
   version: string;
   repo: string;
+}
+
+/** One `verification.checks[]` entry (D7). `{files}` in `command` is replaced by the
+ *  space-joined file list when the check's scope is "diff" or "files". */
+export interface VerificationCheck {
+  name: string;
+  command: string;
+  scope: "repo" | "diff" | "files";
+  /** Runs under `harness check --fast` (PostToolUse feedback hook, D8). */
+  fast?: boolean;
 }
 
 export const DEFAULT_BUDGETS = {
@@ -129,6 +153,7 @@ export function validateManifest(props: { value: unknown }): {
   const v = props.value;
   if (typeof v !== "object" || v === null || Array.isArray(v)) invalid("", "not an object");
   const obj = v as Record<string, unknown>;
+  const extraWarnings: string[] = [];
 
   for (const key of REQUIRED_KEYS) {
     if (!(key in obj)) invalid(key);
@@ -159,6 +184,22 @@ export function validateManifest(props: { value: unknown }): {
   if (workflow["commit_mode"] === undefined) workflow["commit_mode"] = "message-only";
   if (workflow["commit_mode"] !== "message-only" && workflow["commit_mode"] !== "agent-commits") {
     invalid("workflow.commit_mode", `commit_mode must be "message-only" or "agent-commits"`);
+  }
+
+  // D5: workflow.review replaces post_implement_polish. Legacy boolean input is migrated
+  // (true→"auto", false→"ask") with a one-time deprecation warning; missing input → "ask".
+  if (workflow["review"] === undefined) {
+    if (typeof workflow["post_implement_polish"] === "boolean") {
+      workflow["review"] = workflow["post_implement_polish"] ? "auto" : "ask";
+      extraWarnings.push(
+        'manifest.json: workflow.post_implement_polish is deprecated — migrated to workflow.review ("auto"/"ask"); update manifest.json to set workflow.review directly.',
+      );
+    } else {
+      workflow["review"] = "ask";
+    }
+  }
+  if (workflow["review"] !== "auto" && workflow["review"] !== "ask" && workflow["review"] !== "off") {
+    invalid("workflow.review", `workflow.review must be "auto", "ask", or "off"`);
   }
 
   const modules = obj["modules"] as Record<string, unknown>;
@@ -200,10 +241,50 @@ export function validateManifest(props: { value: unknown }): {
   models["tiers"] = tiers;
   obj["models"] = models;
 
-  const knownKeys = new Set<string>([...REQUIRED_KEYS, "repo", "models"]);
-  const warnings = Object.keys(obj)
-    .filter((k) => !knownKeys.has(k))
-    .map((k) => `manifest.json: unknown key \`${k}\` — kept`);
+  // verification is optional (D7) — absent means `harness check` exits 0 with a notice
+  // and sync emits no gate hooks; present fields are validated, checks[] defaulted to [].
+  if (obj["verification"] !== undefined) {
+    const verification = obj["verification"] as Record<string, unknown>;
+    if (typeof verification !== "object" || verification === null || Array.isArray(verification)) {
+      invalid("verification", "verification must be an object");
+    }
+    const checks = verification["checks"];
+    if (checks === undefined) {
+      verification["checks"] = [];
+    } else {
+      if (!Array.isArray(checks)) invalid("verification.checks", "verification.checks must be an array");
+      for (const [i, c] of (checks as unknown[]).entries()) {
+        const check = c as Record<string, unknown>;
+        if (typeof check !== "object" || check === null) invalid(`verification.checks[${i}]`, `verification.checks[${i}] must be an object`);
+        if (typeof check["name"] !== "string" || check["name"] === "") invalid(`verification.checks[${i}].name`);
+        if (typeof check["command"] !== "string" || check["command"] === "") invalid(`verification.checks[${i}].command`);
+        if (check["scope"] !== "repo" && check["scope"] !== "diff" && check["scope"] !== "files") {
+          invalid(`verification.checks[${i}].scope`, `verification.checks[${i}].scope must be "repo", "diff", or "files"`);
+        }
+        if (check["fast"] !== undefined && typeof check["fast"] !== "boolean") {
+          invalid(`verification.checks[${i}].fast`, `verification.checks[${i}].fast must be a boolean`);
+        }
+      }
+    }
+    if (verification["hooks"] !== undefined && typeof verification["hooks"] !== "boolean") {
+      invalid("verification.hooks", "verification.hooks must be a boolean");
+    }
+    if (verification["deny"] !== undefined) {
+      const deny = verification["deny"];
+      if (!Array.isArray(deny) || !deny.every((d) => typeof d === "string")) {
+        invalid("verification.deny", "verification.deny must be an array of strings");
+      }
+    }
+    obj["verification"] = verification;
+  }
+
+  const knownKeys = new Set<string>([...REQUIRED_KEYS, "repo", "models", "verification"]);
+  const warnings = [
+    ...extraWarnings,
+    ...Object.keys(obj)
+      .filter((k) => !knownKeys.has(k))
+      .map((k) => `manifest.json: unknown key \`${k}\` — kept`),
+  ];
 
   return { manifest: obj as unknown as HarnessManifest, warnings };
 }

@@ -18,6 +18,9 @@ export interface GroupState {
   last_exit_code: number | null; // null for manual confirmation / never-run
   last_output_tail: string[]; // last ≤40 lines of combined stdout+stderr
   forced?: { reason: string; at: string }; // set by `done --force`
+  /** `--prove`'s red/stayed-green verdict (D10) — independent of last_result, which
+   *  always reflects the real (unstashed) implementation's verify outcome. */
+  prove?: "red" | "stayed-green";
 }
 
 /**

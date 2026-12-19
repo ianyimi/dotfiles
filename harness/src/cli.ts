@@ -2,6 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { CHECKS } from "./checks/index.ts";
+import { runChecks } from "./commands/check.ts";
 import { runConfig } from "./commands/config.ts";
 import { contextCommand } from "./commands/context.ts";
 import { runDeps } from "./commands/deps.ts";
@@ -9,7 +10,7 @@ import { runDoctor } from "./commands/doctor.ts";
 import { envCheck } from "./commands/env.ts";
 import { implementDone, implementNext, implementStatus, implementVerify } from "./commands/implement.ts";
 import { logAppend, logBackfillSha, logCommitMsg, logSessionEnd } from "./commands/log.ts";
-import { buildPolishPacket } from "./commands/polish.ts";
+import { buildReviewDiffPacket, buildReviewPacket } from "./commands/review.ts";
 import { indexRebuild } from "./commands/index.ts";
 import { initFinish, initScaffold, initStatus, initWritePhase } from "./commands/init.ts";
 import { runPlatform } from "./commands/platform.ts";
@@ -269,11 +270,11 @@ const COMMANDS: Record<string, Command> = {
     run: (props) => runDeps({ args: props.args, cwd: props.cwd, stdout: props.stdout, stderr: props.stderr }),
   },
   implement: {
-    help: "implement <slug> [status|next|verify <Tn>|done <Tn>] — spec implementation state machine",
+    help: "implement <slug> [status|next|verify <Tn> [--prove]|done <Tn>] — spec implementation state machine",
     run: (props) => {
       const parsed = parseArgs({
         argv: props.args,
-        spec: { positionals: ["slug", "...rest"], flags: ["json", "force", "confirmed"], options: ["from", "reason"] },
+        spec: { positionals: ["slug", "...rest"], flags: ["json", "force", "confirmed", "prove"], options: ["from", "reason"] },
       });
       const root = resolveProjectRoot({ cwd: props.cwd });
       const slug = parsed.positionals["slug"] as string;
@@ -289,7 +290,14 @@ const COMMANDS: Record<string, Command> = {
           return implementNext({ root, slug, from: parsed.options["from"], stdout: props.stdout });
         case "verify":
           if (groupId === undefined) throw new HarnessError("usage", "verify requires a group id, e.g. `verify T1`");
-          return implementVerify({ root, slug, groupId, confirmed: parsed.flags["confirmed"], stdout: props.stdout });
+          return implementVerify({
+            root,
+            slug,
+            groupId,
+            confirmed: parsed.flags["confirmed"],
+            prove: parsed.flags["prove"],
+            stdout: props.stdout,
+          });
         case "done":
           if (groupId === undefined) throw new HarnessError("usage", "done requires a group id, e.g. `done T1`");
           return implementDone({
@@ -305,12 +313,38 @@ const COMMANDS: Record<string, Command> = {
       }
     },
   },
-  polish: {
-    help: "polish <slug> — emit the polish packet (high-importance projects only)",
+  check: {
+    help: "check [--diff [base]] [--files a,b] [--fast] — run verification.checks (manifest.json#verification)",
     run: (props) => {
-      const parsed = parseArgs({ argv: props.args, spec: { positionals: ["slug"], flags: ["json"] } });
+      const parsed = parseArgs({
+        argv: props.args,
+        spec: { positionals: ["...rest"], flags: ["diff", "fast"], options: ["files"] },
+      });
       const root = resolveProjectRoot({ cwd: props.cwd });
-      return buildPolishPacket({ root, slug: parsed.positionals["slug"] as string, stdout: props.stdout });
+      const filesOpt = parsed.options["files"];
+      const files = filesOpt !== undefined ? filesOpt.split(",").map((s) => s.trim()).filter((s) => s !== "") : undefined;
+      const mode: "repo" | "diff" | "files" = parsed.flags["diff"] ? "diff" : files !== undefined ? "files" : "repo";
+      return runChecks({
+        root,
+        mode,
+        base: mode === "diff" ? parsed.rest[0] : undefined,
+        files,
+        fast: parsed.flags["fast"],
+        stdout: props.stdout,
+      });
+    },
+  },
+  review: {
+    help: "review <slug> | review --diff [base] — emit the review packet (spec mode, or diff mode for developer-written code)",
+    run: (props) => {
+      const parsed = parseArgs({ argv: props.args, spec: { positionals: ["...rest"], flags: ["diff"] } });
+      const root = resolveProjectRoot({ cwd: props.cwd });
+      if (parsed.flags["diff"]) {
+        return buildReviewDiffPacket({ root, base: parsed.rest[0], stdout: props.stdout });
+      }
+      const slug = parsed.rest[0];
+      if (slug === undefined) throw new HarnessError("usage", "review requires a spec slug, or --diff [base]");
+      return buildReviewPacket({ root, slug, stdout: props.stdout });
     },
   },
   env: {

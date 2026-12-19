@@ -23,8 +23,11 @@ harness_model_role: slow
    high-care projects read `docs/standards/naming-conventions.md` FIRST — before writing any
    code in the spec — then `anti-patterns.md`, `preferences.md`, then the domain files from
    `harness context`. Note existing patterns to mirror.
-3. **Edge cases** — present design questions, edge cases, scope check. Confirm in/out of scope.
-   Renaming/removing anything that exists? Load `.agent/skills/shared-references/cascade-checks.md`.
+3. **Edge cases** — present design questions, edge cases, scope check. Confirm in/out of
+   scope. For each edge case, record the most plausible wrong implementation and the check
+   that catches it (interview.md) — this becomes spec.md's `## Edge cases` section, one
+   bullet per case. Renaming/removing anything that exists? Load
+   `.agent/skills/shared-references/cascade-checks.md`.
 4. **Probes (on request)** — the request asked to probe the solution / verify with probes?
    Load `references/probes.md` and run its protocol now: every load-bearing claim in the
    design gets proven or corrected by built code (ideally via an implementation subagent

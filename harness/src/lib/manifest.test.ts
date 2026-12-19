@@ -96,6 +96,68 @@ describe("validateManifest", () => {
     value["dependencies"] = [{ package: "convex", version: "1.0.0" }];
     expect(() => validateManifest({ value })).toThrow(/missing repo/);
   });
+
+  test("workflow.review: fixture (no legacy input) defaults to \"ask\"", () => {
+    const { manifest, warnings } = validateManifest({ value: fixtureManifest() });
+    expect(manifest.workflow.review).toBe("ask");
+    expect(warnings).toEqual([]);
+  });
+
+  test("workflow.review: legacy post_implement_polish migrates with a deprecation warning (D5)", () => {
+    const truthy = fixtureManifest();
+    delete (truthy["workflow"] as Record<string, unknown>)["review"];
+    (truthy["workflow"] as Record<string, unknown>)["post_implement_polish"] = true;
+    const a = validateManifest({ value: truthy });
+    expect(a.manifest.workflow.review).toBe("auto");
+    expect(a.warnings.some((w) => w.includes("post_implement_polish") && w.includes("deprecated"))).toBe(true);
+
+    const falsy = fixtureManifest();
+    delete (falsy["workflow"] as Record<string, unknown>)["review"];
+    (falsy["workflow"] as Record<string, unknown>)["post_implement_polish"] = false;
+    const b = validateManifest({ value: falsy });
+    expect(b.manifest.workflow.review).toBe("ask");
+    expect(b.warnings.some((w) => w.includes("post_implement_polish"))).toBe(true);
+  });
+
+  test("workflow.review: invalid value throws", () => {
+    const value = fixtureManifest();
+    (value["workflow"] as Record<string, unknown>)["review"] = "sometimes";
+    expect(() => validateManifest({ value })).toThrow(/workflow\.review/);
+  });
+
+  test("verification: absent is fine; present checks[] validated (D7)", () => {
+    const bare = fixtureManifest();
+    bare["verification"] = { hooks: true };
+    const { manifest } = validateManifest({ value: bare });
+    expect(manifest.verification).toEqual({ hooks: true, checks: [] });
+
+    const withChecks = fixtureManifest();
+    withChecks["verification"] = {
+      checks: [{ name: "lint", command: "eslint {files}", scope: "files", fast: true }],
+      deny: ["Bash(curl *)"],
+    };
+    const { manifest: m2 } = validateManifest({ value: withChecks });
+    expect(m2.verification?.checks).toEqual([{ name: "lint", command: "eslint {files}", scope: "files", fast: true }]);
+    expect(m2.verification?.deny).toEqual(["Bash(curl *)"]);
+  });
+
+  test("verification: bad scope, missing name/command, non-boolean fast, non-string deny all throw", () => {
+    const badScope = fixtureManifest();
+    badScope["verification"] = { checks: [{ name: "x", command: "true", scope: "bogus" }] };
+    expect(() => validateManifest({ value: badScope })).toThrow(/verification\.checks\[0\]\.scope/);
+
+    const noName = fixtureManifest();
+    noName["verification"] = { checks: [{ command: "true", scope: "repo" }] };
+    expect(() => validateManifest({ value: noName })).toThrow(/verification\.checks\[0\]\.name/);
+
+    const badFast = fixtureManifest();
+    badFast["verification"] = { checks: [{ name: "x", command: "true", scope: "repo", fast: "yes" }] };
+    expect(() => validateManifest({ value: badFast })).toThrow(/verification\.checks\[0\]\.fast/);
+
+    const badDeny = fixtureManifest();
+    badDeny["verification"] = { deny: [1, 2] };
+    expect(() => validateManifest({ value: badDeny })).toThrow(/verification\.deny/);
+  });
 });
 
 describe("loadManifest", () => {

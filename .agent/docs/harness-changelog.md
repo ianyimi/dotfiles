@@ -40,3 +40,15 @@ date, file(s), change, trigger quote.
   commit run produces exactly ONE commit for the whole working tree (no clustering) —
   "everything needs to be in one commit. always everytime. never multiple. im committing all
   files at once".
+- 2026-12-14 — harness/src + templates + .agent — radar 2026-12-14 adoptions R-1..R-11, R-13
+  (R-12 rejected): polish+critique → review skill (loop mode + `--diff` for developer code);
+  implement ends with the autonomous review loop (references/review-loop.md); `harness check`
+  + manifest `verification` block; `verify --prove`; Claude/OMP gate hooks + deny baseline;
+  dev-spec `## Edge cases` + `Done when:`; sync-spec findings→rules; `workflow.review`
+  replaces `post_implement_polish` — "make all changes except for r12 ... the review loop can
+  happen autonomously and then i can review everything done".
+- 2026-12-14 — commit + sync-spec skills (templates + .agent) — commit step 2 now auto-runs
+  sync-spec when exactly one in-progress spec matches the dirty paths (no questions; its
+  edits join the commit); old "consider running sync-spec" nag removed; sync-spec step 1
+  skips confirmation when invoked from commit — "build the sync-spec part into the commit
+  skill ... so the spec can be synced automatically if there is a spec to sync".

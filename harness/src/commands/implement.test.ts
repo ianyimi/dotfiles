@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { mkTmpProject, rmProject, runCli } from "../../test/helpers.ts";
+import { gitInit, mkTmpProject, rmProject, runCli } from "../../test/helpers.ts";
 import { DEMO_SPEC_TASKS, seedDemoSpec } from "../../test/specFixture.ts";
 
 function setup(): { dir: string; specDir: string } {
@@ -213,6 +213,84 @@ describe("implement verify — markdown Verify: text (2026-10-18-run-recovery re
     const v2 = await runCli({ argv: ["implement", "demo-feature", "verify", "T6", "--confirmed"], cwd: dir });
     expect(v2.code).toBe(0);
     expect(readState(specDir).groups.T6).toMatchObject({ last_result: "pass", last_exit_code: null });
+    rmProject({ dir });
+  });
+});
+
+describe("implement verify --prove (D10)", () => {
+  function proveSetup(): { dir: string; specDir: string } {
+    const { dir, specDir } = setup();
+    const text =
+      `${DEMO_SPEC_TASKS}\n` +
+      "## T7 — Prove real impl\n" +
+      "Why: regression test for --prove (D10) — red when stashed.\n" +
+      'Verify: bun -e "process.exit(require(\'fs\').existsSync(\'impl.js\') ? 0 : 1)"\n\n' +
+      "- [ ] 1. Create `impl.js` with the real implementation\n\n" +
+      "## T8 — Prove vacuous test\n" +
+      "Why: regression test for --prove (D10) — stayed-green finding.\n" +
+      'Verify: bun -e "process.exit(0)"\n\n' +
+      "- [ ] 1. Create `impl2.js` with the real implementation\n\n" +
+      "## T9 — Tests only, nothing to stash\n" +
+      "Why: regression — refuse --prove with no non-test paths.\n" +
+      'Verify: bun -e "process.exit(0)"\n\n' +
+      "- [ ] 1. Add `src/demo/store.test.ts` covering edge cases\n";
+    writeFileSync(tasksPath(specDir), text);
+    gitInit({ dir });
+    writeFileSync(join(dir, "impl.js"), "module.exports = 1;\n");
+    writeFileSync(join(dir, "impl2.js"), "module.exports = 2;\n");
+    return { dir, specDir };
+  }
+
+  test("red: verify fails without the stashed implementation, as expected — exit OK, prove recorded", async () => {
+    const { dir, specDir } = proveSetup();
+    const r = await runCli({ argv: ["implement", "demo-feature", "verify", "T7", "--prove"], cwd: dir });
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain("T7 --prove: red");
+    expect(readState(specDir).groups.T7.prove).toBe("red");
+    expect(readFileSync(join(dir, "impl.js"), "utf8")).toBe("module.exports = 1;\n"); // restored
+    rmProject({ dir });
+  });
+
+  test("stayed-green: verify still passes without the implementation — a finding, exit FINDINGS", async () => {
+    const { dir, specDir } = proveSetup();
+    const r = await runCli({ argv: ["implement", "demo-feature", "verify", "T8", "--prove"], cwd: dir });
+    expect(r.code).toBe(1);
+    expect(r.stdout).toContain("T8 --prove: FINDING");
+    expect(r.stdout).toContain("stayed-green");
+    expect(readState(specDir).groups.T8.prove).toBe("stayed-green");
+    expect(readFileSync(join(dir, "impl2.js"), "utf8")).toBe("module.exports = 2;\n"); // restored
+    rmProject({ dir });
+  });
+
+  test("refused: manual verify", async () => {
+    const { dir } = proveSetup();
+    const r = await runCli({ argv: ["implement", "demo-feature", "verify", "T3", "--prove"], cwd: dir });
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain("prove-refused");
+    expect(r.stderr).toContain("manual");
+    rmProject({ dir });
+  });
+
+  test("refused: prose-only verify text (no extractable shell command)", async () => {
+    const { dir, specDir } = proveSetup();
+    const text = readFileSync(tasksPath(specDir), "utf8").replace(
+      "## T9 — Tests only, nothing to stash",
+      "## T10 — Pure manual, markdown-flavored\nWhy: regression.\nVerify: open `/settings` and confirm the toggle is on.\n\n- [ ] 1. n/a\n\n## T9 — Tests only, nothing to stash",
+    );
+    writeFileSync(tasksPath(specDir), text);
+    const r = await runCli({ argv: ["implement", "demo-feature", "verify", "T10", "--prove"], cwd: dir });
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain("prove-refused");
+    expect(r.stderr).toContain("prose-only");
+    rmProject({ dir });
+  });
+
+  test("refused: no non-test implementation paths recorded", async () => {
+    const { dir } = proveSetup();
+    const r = await runCli({ argv: ["implement", "demo-feature", "verify", "T9", "--prove"], cwd: dir });
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain("prove-refused");
+    expect(r.stderr).toContain("nothing to stash");
     rmProject({ dir });
   });
 });
