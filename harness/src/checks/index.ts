@@ -1,6 +1,7 @@
 import type { DoctorCheck } from "../commands/doctor.ts";
 import agentsMdDirectivesOverBudget from "./agentsMdDirectivesOverBudget.ts";
 import antiPatternsOverBudget from "./antiPatternsOverBudget.ts";
+import brokenLinks from "./brokenLinks.ts";
 import contextCoverage from "./contextCoverage.ts";
 import contextRulesStale from "./contextRulesStale.ts";
 import decisionsInconsistent from "./decisionsInconsistent.ts";
@@ -39,4 +40,5 @@ export const CHECKS: DoctorCheck[] = [
   staleDependencies,
   contextCoverage,
   worktreeAgentCentral,
+  brokenLinks,
 ];

@@ -30,8 +30,10 @@ harness_model_role: default
       to a spec step or edge case (R-8). Never deviate from the spec without asking.
    d. Steps tagged `[dev]` are the developer's: never write them — stop, say exactly what to
       implement, and wait for confirmation before continuing.
-   e. Run `harness implement <slug> verify <Tn>`. On failure load
-      `references/verification.md` and follow the retry protocol.
+   e. Run `harness implement <slug> verify <Tn>`. It writes
+      `.agent/docs/specs/<slug>/checks/<Tn>.check.md` — `pass` or `fail: <reason>` on the
+      first line, the audit trail for this group's check, overwritten on every re-run. On
+      failure load `references/verification.md` and follow the retry protocol.
    f. On pass: `harness implement <slug> done <Tn>`, then continue to the next group.
 3. All groups done: if `manifest.json#workflow.review` is not `off`, load
    `references/review-loop.md` and run the loop (`auto`: unattended end to end; `ask`:

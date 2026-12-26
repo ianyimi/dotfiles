@@ -64,6 +64,20 @@ describe("doctor seeded failures", () => {
     rmProject({ dir });
   });
 
+  test("skill named in doctor.budget_exempt_skills → no budget warning", async () => {
+    const dir = mkTmpProject({ fixture: "initialized" });
+    const pad = Array.from({ length: 151 }, (_, i) => `line ${i}`).join("\n");
+    writeFileSync(join(dir, ".agent/skills/dev-spec/SKILL.md"), `${pad}\n`);
+    const manifestPath = join(dir, ".agent/manifest.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+    manifest.doctor.budget_exempt_skills = ["dev-spec"];
+    writeFileSync(manifestPath, JSON.stringify(manifest));
+    const r = await runCli({ argv: ["doctor"], cwd: dir });
+    expect(r.stdout).not.toContain("dev-spec/SKILL.md is 151 lines");
+    expect(r.stdout).toContain("✅ OK     skill-over-budget");
+    rmProject({ dir });
+  });
+
   test("missing Agent Directives section → warn", async () => {
     const dir = mkTmpProject({ fixture: "initialized" });
     writeFileSync(join(dir, ".agent/AGENTS.md"), "# ctx\n\nno directives here\n");

@@ -1,0 +1,20 @@
+# /Users/zaye/.config/tmuxinator/zaye-trading.yml
+
+name: zaye-trading
+root: ~/Developer/trading/
+
+windows:
+  - editor:
+      layout: 47ac,215x58,0,0{107x58,0,0,8,107x58,108,0,9}
+      panes:
+        - nv
+        - fastfetch
+  - agents:
+      layout: even-horizontal
+      panes:
+        - omp
+        - omp
+  - shell:
+      layout: even-horizontal
+      panes:
+        - fastfetch

@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "slug": "2026-12-26-icm-cherry-pick",
+  "updated": "2026-12-26T11:19:41.896Z",
+  "groups": {
+    "Step 1": {
+      "attempts": 1,
+      "last_result": "pass",
+      "last_exit_code": 0,
+      "last_output_tail": [
+        "bun test v1.3.14 (0d9b296a)",
+        " 2 pass",
+        " 0 fail",
+        " 2 expect() calls",
+        "Ran 2 tests across 1 file. [100.00ms]"
+      ]
+    },
+    "Step 2": {
+      "attempts": 1,
+      "last_result": "pass",
+      "last_exit_code": 0,
+      "last_output_tail": [
+        "bun test v1.3.14 (0d9b296a)",
+        " 21 pass",
+        " 0 fail",
+        " 86 expect() calls",
+        "Ran 21 tests across 1 file. [3.47s]"
+      ]
+    },
+    "Step 3": {
+      "attempts": 1,
+      "last_result": "pass",
+      "last_exit_code": 0,
+      "last_output_tail": [
+        "bun test v1.3.14 (0d9b296a)",
+        " 48 pass",
+        " 0 fail",
+        " 112 expect() calls",
+        "Ran 48 tests across 1 file. [113.00ms]"
+      ]
+    },
+    "Step 4": {
+      "attempts": 2,
+      "last_result": "pass",
+      "last_exit_code": 0,
+      "last_output_tail": [
+        "✅ OK     preferences-over-budget",
+        "✅ OK     anti-patterns-over-budget",
+        "✅ OK     skill-over-budget",
+        "✅ OK     agents-md-directives-over-budget",
+        "✅ OK     open-specs-stale",
+        "✅ OK     decisions-inconsistent",
+        "ℹ️  INFO   directory-structure.md generated at 7024ee2, tree changed since",
+        "          → harness struct",
+        "✅ OK     index-stale",
+        "✅ OK     shims-stale",
+        "✅ OK     context-rules-stale",
+        "✅ OK     stale-dependencies",
+        "✅ OK     context-coverage",
+        "✅ OK     broken-links"
+      ]
+    },
+    "Step 5": {
+      "attempts": 1,
+      "last_result": "pass",
+      "last_exit_code": 0,
+      "last_output_tail": []
+    }
+  }
+}

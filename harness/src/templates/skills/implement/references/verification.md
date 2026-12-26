@@ -1,8 +1,11 @@
 # Verification Protocol
 
 ## On `verify <Tn>` failure
-1. Read the failure tail the CLI printed (also stored in
-   `.agent/docs/specs/<slug>/.implement-state.json` → `groups.<Tn>.last_output_tail`).
+1. Read the failure tail the CLI printed — the same text is in
+   `.agent/docs/specs/<slug>/checks/<Tn>.check.md` (first line `fail: <reason>`, then the
+   command, exit code, and tail) and in `.implement-state.json` →
+   `groups.<Tn>.last_output_tail`. The `.check.md` file is the one safe to open after the
+   session ends: it is the on-disk verdict, not transient stdout.
 2. Form a single hypothesis before editing anything. Fix, then re-run `verify <Tn>`.
 3. **Maximum 2 fix attempts.** After the second failed retry, stop and report to the
    developer: the verify command, exit code, last output tail, what you tried, and your

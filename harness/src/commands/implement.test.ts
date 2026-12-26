@@ -161,6 +161,54 @@ describe("implement verify + done — full loop", () => {
   });
 });
 
+describe("implement verify — on-disk check verdict (ICM invariant 6)", () => {
+  const checkPath = (specDir: string, groupId: string) => join(specDir, "checks", `${groupId}.check.md`);
+
+  test("pass writes checks/T1.check.md with pass + command + exit code + tail", async () => {
+    const { dir, specDir } = setup();
+    const v = await runCli({ argv: ["implement", "demo-feature", "verify", "T1"], cwd: dir });
+    expect(v.code).toBe(0);
+    const verdict = readFileSync(checkPath(specDir, "T1"), "utf8");
+    expect(verdict.split("\n")[0]).toBe("pass");
+    expect(verdict).toContain('Command: bun -e "console.log(\'t1 ok\')"');
+    expect(verdict).toContain("Exit code: 0");
+    expect(verdict).toContain("t1 ok");
+    rmProject({ dir });
+  });
+
+  test("fail writes checks/T1.check.md with fail: <reason> first line", async () => {
+    const { dir, specDir } = setup();
+    writeFileSync(tasksPath(specDir), DEMO_SPEC_TASKS.replace(`bun -e "console.log('t1 ok')"`, `bun -e "process.exit(1)"`));
+    const v = await runCli({ argv: ["implement", "demo-feature", "verify", "T1"], cwd: dir });
+    expect(v.code).toBe(1);
+    const verdict = readFileSync(checkPath(specDir, "T1"), "utf8");
+    expect(verdict.split("\n")[0]).toBe("fail: exit 1");
+    expect(verdict).toContain("Exit code: 1");
+    rmProject({ dir });
+  });
+
+  test("re-run overwrites the verdict file instead of appending", async () => {
+    const { dir, specDir } = setup();
+    writeFileSync(tasksPath(specDir), DEMO_SPEC_TASKS.replace(`bun -e "console.log('t1 ok')"`, `bun -e "process.exit(1)"`));
+    await runCli({ argv: ["implement", "demo-feature", "verify", "T1"], cwd: dir });
+    expect(readFileSync(checkPath(specDir, "T1"), "utf8").split("\n")[0]).toBe("fail: exit 1");
+    writeFileSync(tasksPath(specDir), DEMO_SPEC_TASKS);
+    await runCli({ argv: ["implement", "demo-feature", "verify", "T1"], cwd: dir });
+    const verdict = readFileSync(checkPath(specDir, "T1"), "utf8");
+    expect(verdict.split("\n")[0]).toBe("pass");
+    rmProject({ dir });
+  });
+
+  test("manual group confirmed writes checks/T3.check.md with pass, command manual", async () => {
+    const { dir, specDir } = setup();
+    await runCli({ argv: ["implement", "demo-feature", "verify", "T3", "--confirmed"], cwd: dir });
+    const verdict = readFileSync(checkPath(specDir, "T3"), "utf8");
+    expect(verdict.split("\n")[0]).toBe("pass");
+    expect(verdict).toContain("Command: manual");
+    rmProject({ dir });
+  });
+});
+
 describe("implement verify — markdown Verify: text (2026-10-18-run-recovery regression)", () => {
   test("backtick commands + cwd hint run for real; prose never reaches the shell", async () => {
     const { dir, specDir } = setup();

@@ -64,6 +64,9 @@ export interface HarnessManifest {
       skill_lines: number;
       agents_md_directives_lines: number;
     };
+    /** Skill directory names the skill line budget does not apply to (vendored or
+     *  deliberately long skills). */
+    budget_exempt_skills?: string[];
     stale_spec_days: number;
   };
   repo?: {
@@ -221,6 +224,10 @@ export function validateManifest(props: { value: unknown }): {
   const budgets = (doctor["budgets"] ?? {}) as Record<string, unknown>;
   doctor["budgets"] = { ...DEFAULT_BUDGETS, ...budgets };
   if (typeof doctor["stale_spec_days"] !== "number") doctor["stale_spec_days"] = 14;
+  const exempt = doctor["budget_exempt_skills"];
+  if (exempt !== undefined && (!Array.isArray(exempt) || !exempt.every((s) => typeof s === "string"))) {
+    invalid("doctor.budget_exempt_skills", "doctor.budget_exempt_skills must be an array of skill names");
+  }
 
   // models is optional pre-09 — fill every missing piece from the defaults.
   const models = (obj["models"] ?? {}) as Record<string, unknown>;

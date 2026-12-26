@@ -48,7 +48,7 @@ compiles them into `context-rules.yaml`. Agents query it with
 - Standards domains: {{DOMAINS}}
 - Modules on: {{MODULES_ON}}
 - Modules off: {{MODULES_OFF}}
-- Budgets: `manifest.json#doctor.budgets`
+- Budgets: `manifest.json#doctor.budgets`; skills exempt from the SKILL.md line budget: `doctor.budget_exempt_skills`
 
 ## Editing rules
 

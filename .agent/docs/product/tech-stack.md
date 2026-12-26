@@ -31,7 +31,7 @@ verified_at: 58a24086c9e6d80c8ccdebd7294002557da5d894
 |------|---------|
 | Zsh (+ autosuggestions, syntax highlighting) | Primary shell; `dot_zshrc.tmpl` is the source of truth for all aliases |
 | Starship | Prompt |
-| tmux + tmuxinator | Multiplexer + 25 session templates (`dot_config/tmuxinator/`) |
+| tmux + tmuxinator | Multiplexer + 28 session templates (`dot_config/tmuxinator/`) |
 
 ## Desktop / Window Management
 | Platform | Stack |

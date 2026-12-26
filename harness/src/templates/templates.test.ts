@@ -16,7 +16,7 @@ describe("embedded skill templates", () => {
     .map((e) => e.name);
 
   test("all embedded skills exist", () => {
-    for (const name of ["init", "dev-spec", "sync-spec", "commit", "debug", "document", "research", "learn"]) {
+    for (const name of ["init", "dev-spec", "sync-spec", "commit", "debug", "document", "research", "learn", "icm-workspace"]) {
       expect(skillDirs).toContain(name);
     }
   });

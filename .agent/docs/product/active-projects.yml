@@ -1,0 +1,5 @@
+# Active projects — hand-maintained registry for /harness-rollout.
+# One entry per project with a harness install (.agent/). Empty list → harness-rollout
+# bootstraps candidates from ~/.config/tmuxinator/*.yml roots on its first run; add or
+# remove entries by hand afterward. harness-rollout updates last_harness_pull per run.
+projects: []

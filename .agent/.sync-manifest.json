@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated_at_sha": "7024ee248bc03a110f7607b9a217373c1b5a5775",
+  "generated_at_sha": "92cfefa05a41607858bdc1dfa99cf3417d7a7941",
   "entries": [
     {
       "path": ".agent/context-rules.yaml",
@@ -72,6 +72,12 @@
       "path": ".claude/commands/harness-radar.md",
       "kind": "generated",
       "target_or_hash": "3e023dff9a936286e15063694bac56e23a1106a1da2d661ed9dca554e1e0aad9",
+      "platform": "claude"
+    },
+    {
+      "path": ".claude/commands/icm-workspace.md",
+      "kind": "generated",
+      "target_or_hash": "f46df88a573891b972dfe9b2a3ced47fc07cd084488fd65a24d27f8a014120d2",
       "platform": "claude"
     },
     {
@@ -192,6 +198,12 @@
       "path": ".omp/agents/harness-radar.md",
       "kind": "generated",
       "target_or_hash": "22b0872cc0c2fdd4c48e6cb1039469ff4c9e3b5cb917d08dd68bbc86de3458fc",
+      "platform": "omp"
+    },
+    {
+      "path": ".omp/agents/icm-workspace.md",
+      "kind": "generated",
+      "target_or_hash": "ddfebd3cbaddccc4b9de38170b9ed4673022df37fc7222b58ef7bbb43fdecd7d",
       "platform": "omp"
     },
     {
@@ -432,6 +444,12 @@
       "path": ".omp/prompts/harness-radar.md",
       "kind": "generated",
       "target_or_hash": "571d28e94ca1a93ce4fb4dbf41beb6997afe88d277fda2bf13ba5b4bb0193b19",
+      "platform": "omp"
+    },
+    {
+      "path": ".omp/prompts/icm-workspace.md",
+      "kind": "generated",
+      "target_or_hash": "cf0f5d3a37f9aaba733309d4556981899536e9371a1810320eb310b0aee3d8ee",
       "platform": "omp"
     },
     {

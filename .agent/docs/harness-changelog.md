@@ -52,3 +52,12 @@ date, file(s), change, trigger quote.
   edits join the commit); old "consider running sync-spec" nag removed; sync-spec step 1
   skips confirmation when invoked from commit — "build the sync-spec part into the commit
   skill ... so the spec can be synced automatically if there is a spec to sync".
+- 2026-12-26 — cherry-pick from RinDig/icm-architect (MIT, arXiv:2603.16021) — broken-links
+  doctor check (ICM invariant 8; fence/inline-code/placeholder-aware); `harness implement
+  verify` now writes `specs/<slug>/checks/<Tn>.check.md` verdicts (invariant 6; both layers'
+  implement skill texts updated); new shipped skill icm-workspace (Build/Restructure modes,
+  forms, walk test, contract templates with Do-NOT-load gating); main-repo-only
+  harness-rollout skill + active-projects.yml registry with first-run bootstrap from
+  tmuxinator roots. Rejected: numbered-stage .agent restructure, 8k-token rule, quotes.py
+  (spec 2026-12-26-icm-cherry-pick Design Decisions). Trigger: "explain everything ... how
+  it could be used to improve my current agent harness" after Van Clief video KLRIjQHptxo.

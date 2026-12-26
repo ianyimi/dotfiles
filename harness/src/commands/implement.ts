@@ -207,6 +207,47 @@ function gitErrorDetail(e: unknown): string | undefined {
 }
 
 /**
+ * Writes the on-disk check verdict beside the spec: `.agent/docs/specs/<slug>/checks/<Tn>.check.md`.
+ * First line is `pass` or `fail: <reason>`, then the command that ran, its exit code, and the
+ * output tail — the audit trail a person can open without re-running anything. Overwrites on
+ * every call: only the latest verdict for a group matters (ICM invariant 6, status lives on
+ * disk). `writeFileAtomic` creates the `checks/` directory as needed.
+ *
+ * @param props.specDir - The spec's directory (`loaded.specDir`).
+ * @param props.groupId - Group id, e.g. "T1".
+ * @param props.pass - Whether the check passed.
+ * @param props.reason - Required when `pass` is false; becomes the `fail: <reason>` first line.
+ * @param props.command - The command string shown to the developer (or "manual" for a
+ *   confirmed manual group).
+ * @param props.exitCode - The process exit code, or `null` for manual/no-command verdicts.
+ * @param props.tail - Output tail lines (empty for manual groups).
+ */
+function writeCheckVerdict(props: {
+  specDir: string;
+  groupId: string;
+  pass: boolean;
+  reason?: string;
+  command: string;
+  exitCode: number | null;
+  tail: string[];
+}): void {
+  const verdictLine = props.pass ? "pass" : `fail: ${props.reason ?? "verify failed"}`;
+  const lines = [
+    verdictLine,
+    "",
+    `Command: ${props.command}`,
+    `Exit code: ${props.exitCode === null ? "n/a" : props.exitCode}`,
+    "",
+    "Output tail:",
+    ...(props.tail.length > 0 ? props.tail : ["(none)"]),
+  ];
+  writeFileAtomic({
+    path: join(props.specDir, "checks", `${props.groupId}.check.md`),
+    content: `${lines.join("\n")}\n`,
+  });
+}
+
+/**
  * Runs the group's Verify command and records the result in .implement-state.json. The
  * `verify` field is parsed with {@link parseVerifyCommand}: backtick-quoted shell commands are
  * extracted and chained with `&&`, a "(from `dir`)" hint sets the spawn cwd (relative to
@@ -331,6 +372,7 @@ export function implementVerify(props: {
     };
     loaded.state.updated = now;
     saveImplementState({ specDir: loaded.specDir, state: loaded.state });
+    writeCheckVerdict({ specDir: loaded.specDir, groupId: group.id, pass: true, command: "manual", exitCode: null, tail: [] });
     props.stdout(`${group.id} verify: manual — confirmed`);
     return EXIT.OK;
   };
@@ -386,9 +428,19 @@ export function implementVerify(props: {
 
   for (const line of tail) props.stdout(line);
   if (pass) {
+    writeCheckVerdict({ specDir: loaded.specDir, groupId: group.id, pass: true, command: shown, exitCode, tail });
     props.stdout(`${group.id} verify: pass`);
     return EXIT.OK;
   }
+  writeCheckVerdict({
+    specDir: loaded.specDir,
+    groupId: group.id,
+    pass: false,
+    reason: `exit ${exitCode}`,
+    command: shown,
+    exitCode,
+    tail,
+  });
   props.stdout(`${group.id} verify: FAIL (exit ${exitCode}) — done is blocked until verify passes`);
   return EXIT.FINDINGS;
 }
